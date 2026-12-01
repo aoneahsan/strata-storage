@@ -10,11 +10,12 @@
     { "id": "manifest", "status": "complete", "description": "Update Strata package dependencies, version metadata and inventory" },
     { "id": "native", "status": "complete", "description": "Migrate Android and iOS plugin metadata and APIs" },
     { "id": "verify", "status": "complete", "description": "Run gates, packed artifact and Capacitor 9 consumer checks" },
-    { "id": "release", "status": "in_progress", "description": "Commit, push, publish and confirm registry" },
+    { "id": "release", "status": "complete", "description": "Commit, push, publish and confirm registry" },
     { "id": "owner-review", "status": "blocked", "awaitingUser": true, "description": "Review released Strata before the next package" }
   ],
   "runHistory": [
     { "date": "2026-12-01", "event": "Started Strata migration after confirming Capacitor 9.0.0 and the owner's package order." },
-    { "date": "2026-12-01", "event": "Root gates and a Capacitor 9 Android R8 release consumer passed. Tarball exports resolved, native source was present, build artifacts and secret-shaped names were absent. iOS build requires macOS." }
+    { "date": "2026-12-01", "event": "Root gates and a Capacitor 9 Android R8 release consumer passed. Tarball exports resolved, native source was present, build artifacts and secret-shaped names were absent. iOS build requires macOS." },
+    { "date": "2026-12-01", "event": "4.0.0 published and registry confirmed the package and CLI bin entry. npm exec against the published version returned the expected CLI help. Owner review is next; native iOS build still needs macOS." }
   ]
 }
