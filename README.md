@@ -41,7 +41,7 @@ integrity checksums and mirrored backups are opt-in per call or per instance.
 
 | | |
 |---|---|
-| **Version** | `3.1.7` |
+| **Version** | `4.0.0` |
 | **License** | MIT |
 | **Node** | `>=24.13.0` |
 | **Platforms** | Web · iOS · Android (via Capacitor) |
@@ -142,7 +142,7 @@ integrity feature specifically — its checksums are non-cryptographic, so use t
 |---|---|---|
 | Node | `>=24.13.0` | The consumer floor; the package is ESM-only and relies on modern Node resolution. |
 | TypeScript | `moduleResolution: "bundler"` or `"nodenext"` | Older `node`/`node10` resolution cannot see the typed sub-path exports. |
-| `@capacitor/core` | `>=8.0.0` | Optional peer — only for the native iOS/Android adapters. |
+| `@capacitor/core` | `^9.0.0` | Optional peer — only for the native iOS/Android adapters. |
 | `react` | `>=19.2.3` | Optional peer — only for `strata-storage/react`. |
 | `vue` | `>=3.5.26` | Optional peer — only for `strata-storage/vue`. |
 | `@angular/core`, `@angular/forms` | `>=21.0.6` | Optional peers — only for `strata-storage/angular`. |
@@ -512,7 +512,7 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
 <a id="changelog"></a>
 ## 🔄 Changelog&nbsp;[#](#changelog)
 
-Latest release: **`3.1.7`** — documentation only: an "Available on" table under the badges lists npm, the website, the docs and the page listing all of them. No code change.
+Latest release: **`4.0.0`** — Capacitor 9 support, with Android API 26 and iOS 16 as the native minimums.
 
 Full history: [CHANGELOG.md](https://github.com/aoneahsan/strata-storage/blob/main/CHANGELOG.md).
 

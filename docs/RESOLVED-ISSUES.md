@@ -6,6 +6,18 @@ added, original detail kept, never deleted. Fleet rule: `~/.claude/rules/project
 
 ---
 
+### ISSUE-20 — the Android keep rules never reach consuming apps
+- **Found:** 2026-11-22, in a consumer release-health pass.
+- **What:** `android/build.gradle` listed `proguard-rules.pro` under `proguardFiles`, which applies only to the library's own minified build. Without `consumerProguardFiles`, an app that enables R8 can strip classes Strata reaches by reflection.
+- **Fix:** `consumerProguardFiles 'proguard-rules.pro'` now exports the plugin's narrow rules and exact missing-annotation exclusions. **Resolved:** 2026-12-01 · **Fixed in:** `4.0.0`. A Capacitor 9 demo consumer's R8 release bundle built successfully.
+
+### ISSUE-22 — the Android module still uses Groovy DSL syntax Gradle is retiring
+- **Found:** 2026-11-22, in a consumer Gradle warning pass.
+- **What:** property assignments without `=` in `android/build.gradle` emitted Gradle deprecation warnings.
+- **Fix:** the plugin's assignments now use the supported property syntax. **Resolved:** 2026-12-01 · **Fixed in:** `4.0.0`. The Capacitor 9 demo consumer's release bundle built successfully; one remaining warning originates in the generated app template.
+
+---
+
 ### ISSUE-15 — Firebase backend names absent from public StorageType
 
 **Status:** ✅ RESOLVED · **Reported and resolved:** 2026-10-31 · **Affects:** `3.1.3` and earlier · **Fixed in:** `3.1.4` · **Reporter:** Strata Storage docs finalization fact review.

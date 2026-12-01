@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "yarn@4.17.0",
+  "packageManager": "yarn@4.18.1",
   "scripts": {
     "dev": "NODE_OPTIONS=--preserve-symlinks vite --port 5947",
     "build": "NODE_OPTIONS=--preserve-symlinks tsc -b && NODE_OPTIONS=--preserve-symlinks vite build",
@@ -11,23 +11,27 @@
     "preview": "NODE_OPTIONS=--preserve-symlinks vite preview",
     "cap:sync": "cap sync",
     "cap:android": "cap open android",
-    "cap:ios": "cap open ios"
+    "cap:ios": "cap open ios",
+    "sync:apps-config": "trapeze run apps-config.yaml",
+    "android:build:debug": "cd android && ./gradlew assembleDebug",
+    "android:bundle:release": "cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/ios": "^8.6.2",
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.5",
+    "react-router-dom": "^7.18.7",
     "strata-storage": "portal:../.."
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
-    "@types/react": "^19.3.0",
+    "@capacitor/cli": "^9.0.0",
+    "@trapezedev/configure": "^7.1.13",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "~6.0.3",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   }
 }

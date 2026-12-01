@@ -5,6 +5,14 @@ All notable changes to Strata Storage will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-01
+
+### Changed
+
+- The native plugin now targets Capacitor 9, Android API 26 or newer, and iOS 16 or newer. Capacitor 8 apps can continue using the 3.x release line.
+- Android supplies its R8 consumer rules to host apps. The plugin build uses Android Gradle Plugin 9.4.1 and compiles against API 37.
+- Development dependencies were updated to current supported stable releases. TypeScript remains on 6.0.3 while the lint parser does not support TypeScript 7.
+
 ## [3.1.7] - 2026-11-20
 
 ### Documentation

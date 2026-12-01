@@ -287,7 +287,9 @@ export class CompressionManager {
 
     const decoded =
       typeof atob !== 'undefined'
-        ? decodeURIComponent(escape(atob(compressed)))
+        ? new TextDecoder('utf-8', { fatal: true }).decode(
+            Uint8Array.from(atob(compressed), (char) => char.charCodeAt(0)),
+          )
         : this.legacyDecodeFromBase64(compressed);
 
     const dictionary = new Map<number, string>();
