@@ -41,7 +41,7 @@ integrity checksums and mirrored backups are opt-in per call or per instance.
 
 | | |
 |---|---|
-| **Version** | `4.0.0` |
+| **Version** | `4.0.1` |
 | **License** | MIT |
 | **Node** | `>=24.13.0` |
 | **Platforms** | Web · iOS · Android (via Capacitor) |
@@ -512,7 +512,7 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
 <a id="changelog"></a>
 ## 🔄 Changelog&nbsp;[#](#changelog)
 
-Latest release: **`4.0.0`** — Capacitor 9 support, with Android API 26 and iOS 16 as the native minimums.
+Latest release: **`4.0.1`** — Capacitor 9 maintenance; Android API 26 and iOS 16 remain the native minimums.
 
 Full history: [CHANGELOG.md](https://github.com/aoneahsan/strata-storage/blob/main/CHANGELOG.md).
 

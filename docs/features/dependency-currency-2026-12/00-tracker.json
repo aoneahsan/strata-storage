@@ -1,0 +1,27 @@
+{
+  "task": "strata-storage-dependency-currency-2026-12",
+  "status": "in_progress",
+  "createdAt": "2026-12-03",
+  "lastUpdated": "2026-12-03",
+  "plan": "00-plan.md",
+  "phases": [
+    { "id": "inventory", "status": "complete", "subTasks": [
+      { "id": "I1", "status": "complete", "title": "Read package and demo manifests, release record, native configuration, and blocker ledger" },
+      { "id": "I2", "status": "complete", "title": "Compare direct dependency constraints with stable registry versions" }
+    ] },
+    { "id": "upgrade", "status": "complete", "subTasks": [
+      { "id": "U1", "status": "complete", "title": "Refresh package and demo manifests, lockfiles, and toolchain metadata" },
+      { "id": "U2", "status": "complete", "title": "Update package inventory and mirrored guidance" }
+    ] },
+    { "id": "verification", "status": "in_progress", "subTasks": [
+      { "id": "V1", "status": "complete", "title": "Pass package gates and demo web/native gates" },
+      { "id": "V2", "status": "complete", "title": "Inspect and smoke-import packed public entry points" },
+      { "id": "V3", "status": "pending", "title": "Main session release, registry, and Git proof" }
+    ] }
+  ],
+  "runHistory": [
+    { "date": "2026-12-03", "phase": "inventory", "summary": "Published 4.0.0 already supports Capacitor 9. Registry comparison proposes Angular 22.3.2, Vite 8.4.1, Vue 3.5.47, and demo plugin-react 6.3.1; TypeScript 7.0.2 is held because current typescript-estree peers <6.1.0. No direct dependency major changes or schema changes are proposed." },
+    { "date": "2026-12-03", "phase": "upgrade", "summary": "Updated Node 26.14.0, Yarn 4.19.0, current stable JS/Angular/Prettier patches, Android Gradle Plugin 9.5.3, Gradle 9.9.3, Google Services 4.6.0 and AndroidX WebKit 1.18.0. Added Angular compiler as a development-only smoke-import dependency. The demo release build now shrinks resources, eliminating the warning that exposed AGP SarifReporter's invalid generated-file location; the Android library now aborts lint on errors. Core runtime dependencies remain zero and the Capacitor 9 peer stays unchanged." },
+    { "date": "2026-12-03", "phase": "verification", "summary": "Immutable package and demo Yarn installs passed; package forced typecheck and prepack gates passed with 19/19 tests. Demo forced TypeScript build and Vite build passed, Capacitor 9 sync/doctor found the Strata plugin, Android Gradle 9.9.3/AGP 9.5.3 unit/debug/R8 release/lint tasks passed. Library lint: 0 errors/2 existing API-floor warnings; demo lint: 0 errors/15 resource warnings. One configuration deprecation is upstream Kotlin Gradle plugin via AGP, documented in PACKAGES. Fresh 4.0.0 tarball targets exist and all six exports smoke-import (Angular with its JIT compiler); no map, secret-shaped, AGENTS or CLAUDE paths. Main session must bump to 4.0.1, update README/CHANGELOG/AI guide, re-pack, commit/push, publish and verify npm. iOS native build requires macOS and was not run on Linux." }
+  ]
+}

@@ -1,6 +1,6 @@
 # AI Integration Guide - strata-storage
 
-Quick reference for AI development agents (Claude Code, Cursor, Copilot, etc.) to integrate `strata-storage` into web and mobile projects. Current version: **2.8.5**.
+Quick reference for development agents integrating `strata-storage` into web and mobile projects. Current version: **4.0.1**.
 
 ## Installation
 

@@ -4,7 +4,7 @@ The fixed-path record of every dependency this repository declares, what it is f
 version pin. Keep it accurate on **every** add, remove or upgrade — an inventory that lags the manifest is
 worse than none.
 
-**Last Updated:** 2026-12-01 (Capacitor 9 migration and current supported development dependencies; TypeScript 7 remains blocked by the TypeScript ESLint parser and Capacitor config loader.)
+**Last Updated:** 2026-12-03 (Capacitor 9 remains current; development tooling patch updates and Node 26.14.0/Yarn 4.19.0. TypeScript 7 remains blocked by the TypeScript ESLint parser and Capacitor config loader.)
 
 ---
 
@@ -54,20 +54,21 @@ one gates exactly one entry point.
 | `eslint` | `^10.16.0` | The `lint` gate. |
 | `eslint-config-prettier` | `^10.1.9` | Turns off formatting rules that fight Prettier. |
 | `eslint-plugin-prettier` | `^5.5.7` | Runs Prettier as an ESLint rule. |
-| `prettier` | `^3.10.1` | Formatting. |
+| `prettier` | `^3.10.2` | Formatting. |
 | `@types/node` | `^26.6.11` | Types for Node globals in the tests and the CLI. |
 | `@types/react` | `^19.3.3` | Types for the React integration source. |
 | `@capacitor/core` | `^9.0.0` | Type-checking the Capacitor integration. |
 | `react` | `^19.3.1` | Type-checking the React integration. |
-| `vue` | `^3.5.46` | Type-checking the Vue integration. |
-| `@angular/common`, `@angular/core`, `@angular/forms`, `@angular/platform-browser` | `^22.3.0` | Type-checking the Angular integration. |
+| `vue` | `^3.5.47` | Type-checking the Vue integration. |
+| `@angular/common`, `@angular/core`, `@angular/forms`, `@angular/platform-browser` | `^22.3.2` | Type-checking the Angular integration. |
+| `@angular/compiler` | `^22.3.2` | Runs the Angular integration through JIT during packed-entry smoke verification; production Angular builds use the framework linker. |
 | `rxjs` | `^7.8.2` | Required by the Angular integration's Observable surface. |
 | `zone.js` | `~0.16.3` | Angular runtime peer needed for its type graph. |
 | `tsc-alias` | `^1.9.12` | Rewrites `@/` aliases in `dist/` to relative `.js` specifiers after `tsc`. |
 | `vitest` | `^5.1.2` | The `test` gate: runs `tests/` against the built `dist/`. |
-| `vite` | `^8.4.0` | Vitest's peer. |
+| `vite` | `^8.4.1` | Vitest's peer. |
 
-`yarn gates` (typecheck, lint, build, then Vitest against `dist/`) is the quality gate, locally and in CI. See
+`yarn gates` (typecheck, lint, build, then Vitest against `dist/`) is the local release quality gate. See
 `CONTRIBUTING.md`.
 
 ## Deliberate version pins
@@ -76,11 +77,15 @@ one gates exactly one entry point.
 |---|---|---|
 | `typescript ~6.0.3` | TypeScript 7 is the native compiler and ships no JS API, which breaks `typescript-eslint` (its parser crashes at load) and any tool that calls the compiler API. The fleet-wide blocker is recorded in `~/.claude/rules/package-version-known-issues.md` on the owner's machines. | `@typescript-eslint/typescript-estree` publishes a peer range allowing `typescript >= 7`. |
 | `zone.js ~0.16.3` | Angular pins its own zone.js minor; a wider range resolves to a version Angular rejects. | The Angular dev dependency moves to a major that pins a different zone.js line. |
-| `engines.node >=24.13.0` | The consumer floor; development runs on Node 26.13.1 LTS (`.nvmrc`). The package is ESM-only, and this is the Node line where `require()` of an ESM graph works. **Raising this is a major** — it can break installs for consumers who changed nothing. | Only alongside a major release. |
+| `engines.node >=24.13.0` | The consumer floor; development runs on Node 26.14.0 LTS (`.nvmrc`) with Yarn 4.19.0. The package is ESM-only, and this is the Node line where `require()` of an ESM graph works. **Raising this is a major** — it can break installs for consumers who changed nothing. | Only alongside a major release. |
 
 ## Capacitor 9 demo consumer
 
-`example-apps/demo-app` uses Capacitor core, Android, iOS and CLI `^9.0.0` to exercise the package through a separate app. It uses `@trapezedev/configure ^7.1.13` for native configuration, React and React DOM `^19.3.1` for its screen, React Router `^7.18.7` for navigation, Vite `^8.4.0` and the React plugin `^6.3.0` for the web build, TypeScript `~6.0.3` for type checking, and `@types/react ^19.3.3` / `@types/react-dom ^19.3.0` for declarations. Its `strata-storage` dependency is a local portal to this repository; the demo is never published.
+`example-apps/demo-app` uses Capacitor core, Android, iOS and CLI `^9.0.0` to exercise the package through a separate app. It uses `@trapezedev/configure ^7.1.13` for native configuration, React and React DOM `^19.3.1` for its screen, React Router `^7.18.7` for navigation, Vite `^8.4.1` and the React plugin `^6.3.1` for the web build, TypeScript `~6.0.3` for type checking, and `@types/react ^19.3.3` / `@types/react-dom ^19.3.0` for declarations. It runs on Node 26.14.0 with Yarn 4.19.0. Its `strata-storage` dependency is a local portal to this repository; the demo is never published.
+
+The package's Android library and the demo consumer use Android Gradle Plugin 9.5.3; the demo wrapper runs Gradle 9.9.3. The demo also uses Google Services 4.6.0 and AndroidX WebKit 1.18.0, the current stable versions in Google Maven on 2026-12-03. AGP 9.4.1's lint reporter crashed on a duplicate `NotShrinkingResources` location pointing beyond generated `capacitor.build.gradle`. Enabling resource shrinking in the release build removed the real warning; `assembleRelease lint` then passed on AGP 9.5.3 and Gradle 9.9.3 without muting a detector.
+The Android library's lint task now aborts on errors, matching the demo app gate. The existing two library warnings are redundant API guards at the new API 26 floor; ISSUE-11/21 separately tracks the deprecated encrypted-preferences storage format and its required migrate-on-read proof.
+Gradle 9.9.3 still prints one configuration deprecation: `Configuration.setVisible(boolean)` from `org.jetbrains.kotlin.gradle.plugin.DefaultKotlinBasePlugin.apply`, reached through AGP 9.5.3's `AppPlugin.apply`. A `./gradlew help --warning-mode all --stacktrace` call traced it to those upstream plugin frames; no project script calls the deprecated method. Recheck on the next stable AGP/Kotlin Gradle plugin release and remove this record once the warning disappears. The demo app's own Groovy assignment deprecation was removed by using `shrinkResources = true`.
 
 ## Packages deliberately absent
 
