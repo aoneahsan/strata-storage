@@ -7,7 +7,7 @@ entry to `docs/RESOLVED-ISSUES.md` (add resolution date + the fixing npm version
 consumer-relevant guidance into the docs. External reporters may also use GitHub Issues; entries here are
 the authoritative fix queue. Fleet rule: `~/.claude/rules/project-issue-reporting.md` (owner machines).
 
-🔴 **The next issue is `ISSUE-28`.** Numbers are never reused, even after an entry is archived — the next
+🔴 **The next issue is `ISSUE-30`.** Numbers are never reused, even after an entry is archived — the next
 id is one past the highest that has ever existed in either file. `ISSUE-09` was briefly assigned twice
 (2026-08-25 LabFlow/ClearHire and 2026-09-01 Trizlink); the later filing was renumbered to `ISSUE-10`
 when both were resolved.
@@ -15,6 +15,56 @@ when both were resolved.
 ---
 
 ## Open
+
+### ISSUE-29 — On a phone, a read that FAILED answers "nothing stored"
+
+**Status:** OPEN · **Reported:** 2026-12-23 from a consumer's Android app · **Affects:** 4.0.1 (the latest), all four native adapters: `SecureAdapter`, `PreferencesAdapter`, `SqliteAdapter`, `FilesystemAdapter`
+
+**Symptom.** `await storage.get('session')` resolves to `null` both when nothing was ever stored and when the phone could
+not read what is there (key store locked after a restart, a damaged key, the bridge failing). An app that takes `null` as
+"signed out" then signs a person out, or clears data it believes has no owner, over a read that would have worked a
+moment later. `set` and `remove` on the same adapters do throw, so only reads hide the fault.
+
+**Repro.** Make the plugin's `get` reject (`window.Capacitor.nativePromise` or a mocked `StrataStorage.get`) for a key
+that holds a value: `storage.get(key)` resolves to `null`, and the only trace is a line in the log.
+
+**Cause.** `src/adapters/capacitor/SecureAdapter.ts:78`, `PreferencesAdapter.ts:78`, `SqliteAdapter.ts:138`, `FilesystemAdapter.ts:78`: the `catch` logs and
+returns `null`. The web adapters were not checked for the same shape.
+
+**Suggested fix.** Throw a `StorageError` whose code says the read failed, as `set`, `remove`, `keys` and `size` in the
+same files already do. That changes what a caller sees, so it belongs in a major, or behind a config switch until one.
+`null` then means "nothing stored" and nothing else. A test per native adapter: a rejecting plugin makes `get` reject.
+
+**Workaround in use.** The app writes a small "the encrypted store was used" note in Preferences. At start it does a real
+write, read and delete against each native adapter, and when the note is there but the store cannot be opened it treats
+the account as unread, not as signed out.
+
+### ISSUE-28 — `defaultStorages: ['secure', …]` falls back to `localStorage` without a word when the native adapters are not registered
+
+**Status:** OPEN · **Reported:** 2026-12-23 from a consumer's Android app · **Affects:** 4.0.1 (the latest), `defineStorage()` / `Strata.selectDefaultAdapter()`
+
+**Symptom.** An app that asks for the encrypted store and never calls `registerCapacitorAdapters()` runs on
+`localStorage`. Nothing throws, nothing is logged at any level, and every read and write works, so it looks right on a
+device too. The app that reported this had asked for `['secure', 'preferences', 'localStorage', 'memory']` for months.
+
+**Repro.**
+
+```ts
+import { defineStorage } from 'strata-storage';
+const storage = defineStorage({ defaultStorages: ['secure', 'preferences', 'localStorage'] });
+await storage.set('token', 'x');          // on a phone: written to the web view's localStorage
+```
+
+**Cause.** `defineStorage()` registers the web adapters only (`src/index.ts:107-131`), and `selectDefaultAdapter()`
+(`src/core/Strata.ts:1786-1802`) takes the first name in the list that IS registered. A name nobody registered is
+skipped in silence. The package's own guide says to register them (`AI-INTEGRATION-GUIDE.md:284`), but nothing at run time does.
+
+**Suggested fix.** When a name in `defaultStorages` has no registered adapter, `logger.warn` once with the name, what is
+used instead and the import that registers it. For `secure` go further: refuse to fall back to an unencrypted store
+unless the config says so, because the caller asked for encryption. A test for each: the warning appears once, and
+`secure` without its adapter does not end up in `localStorage`.
+
+**Workaround in use.** The app registers both native adapters itself at start, after a real write, read and delete.
 
 ### ISSUE-27 — A tab whose IndexedDB connection or Cache was closed elsewhere stays broken until it reloads
 
