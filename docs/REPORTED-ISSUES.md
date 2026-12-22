@@ -7,7 +7,7 @@ entry to `docs/RESOLVED-ISSUES.md` (add resolution date + the fixing npm version
 consumer-relevant guidance into the docs. External reporters may also use GitHub Issues; entries here are
 the authoritative fix queue. Fleet rule: `~/.claude/rules/project-issue-reporting.md` (owner machines).
 
-🔴 **The next issue is `ISSUE-27`.** Numbers are never reused, even after an entry is archived — the next
+🔴 **The next issue is `ISSUE-28`.** Numbers are never reused, even after an entry is archived — the next
 id is one past the highest that has ever existed in either file. `ISSUE-09` was briefly assigned twice
 (2026-08-25 LabFlow/ClearHire and 2026-09-01 Trizlink); the later filing was renumbered to `ISSUE-10`
 when both were resolved.
@@ -15,6 +15,42 @@ when both were resolved.
 ---
 
 ## Open
+
+### ISSUE-27 — A tab whose IndexedDB connection or Cache was closed elsewhere stays broken until it reloads
+
+**Status:** OPEN · **Reported:** 2026-12-22 from LifeWell (product audit; the `verify:runtime` dev-server log) · **Affects:** 4.0.1 (the latest), web `IndexedDBAdapter` and `CacheAdapter`
+
+**Symptom.** A LifeWell tab left open while another tab on the same origin cleared its site data logged this every minute, for as long as it stayed open: 100 times between 15:12 and 16:51 on 22 December, until the tab was closed:
+
+```
+[strata-storage] TTL cleanup error in indexedDB: InvalidStateError: Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing.
+    at IndexedDBAdapter.keys (strata-storage.js:3206:22)
+    at async IndexedDBAdapter.cleanupExpired (strata-storage.js:2301:16)
+[strata-storage] TTL cleanup error in cache: NotFoundError: Failed to execute 'keys' on 'Cache': Entry was not found.
+```
+
+It is not only the sweep. Every `get` and `set` in that tab fails the same way, because both adapters keep using the
+handle they opened first.
+
+**Cause.** `IndexedDBAdapter.openDatabase()` returns the cached `this.db` for the adapter's whole life
+(`src/adapters/web/IndexedDBAdapter.ts:80`) and sets neither `onversionchange` nor `onclose`, so a connection the
+browser has closed (site data cleared, `deleteDatabase` or a higher version opened in another tab, storage pressure)
+is reused forever. `CacheAdapter` keeps `this.cache` the same way (`src/adapters/web/CacheAdapter.ts:72`); a Cache
+deleted elsewhere answers `NotFoundError` to every call.
+
+**Repro.** Tab A: any page using the `indexedDB` and `cache` adapters. Tab B, same origin: DevTools → Application →
+Clear site data (or `indexedDB.deleteDatabase(name)` and `caches.delete(name)`). Wait a minute: tab A logs both errors,
+and `storage.get(...)` / `storage.set(...)` in tab A reject until it reloads.
+
+**Fix.** Set `db.onversionchange = () => { db.close(); this.db = undefined; }` and `db.onclose = () => { this.db =
+undefined; }`; when `db.transaction` throws `InvalidStateError`, drop the handle and reopen once before failing. In the
+Cache adapter, on `NotFoundError` drop `this.cache` and `caches.open` again once. A test that deletes the database
+from a second connection while the adapter holds one, and expects the adapter's next `get` to succeed.
+
+**Consumer impact.** Rare in LifeWell, which never deletes its own database: a person who clears site data with a
+second tab open, and the automation gates, which reset state between accounts. Until that tab reloads, its
+preferences, drafts and cached queries can be neither read nor saved. LifeWell records the dependency in its
+`docs/PACKAGES.md` and moves to the fixed release when it ships.
 
 ### ISSUE-26 — /about shows a different header menu, and the brand files have no public download
 
