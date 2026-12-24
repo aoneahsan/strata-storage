@@ -447,7 +447,8 @@ export interface StrataConfig {
   };
 
   /**
-   * Native configuration (for mobile platforms)
+   * @deprecated Nothing reads this option. It goes in the next major version.
+   * Native adapters are registered with `registerCapacitorAdapters()`.
    */
   native?: {
     preferences?: boolean;
@@ -462,12 +463,14 @@ export interface StrataConfig {
   sync?: {
     enabled?: boolean;
     storages?: StorageType[];
+    /** @deprecated Nothing reads this option. It goes in the next major version. */
     interval?: number;
     conflictResolution?: 'latest' | 'merge' | ((conflicts: unknown[]) => unknown);
   };
 
   /**
-   * Cache configuration
+   * @deprecated Nothing reads this option. It goes in the next major version.
+   * The Cache API adapter takes `adapters.cache`.
    */
   cache?: {
     enabled?: boolean;
@@ -574,12 +577,14 @@ export interface StrataConfig {
   debug?: {
     enabled?: boolean;
     verbosity?: 'minimal' | 'normal' | 'verbose';
+    /** @deprecated Nothing reads this option. It goes in the next major version. Use `verbosity`. */
     logOperations?: boolean;
+    /** @deprecated Nothing reads this option. It goes in the next major version. */
     logPerformance?: boolean;
   };
 
   /**
-   * Performance configuration
+   * @deprecated Nothing reads this option. It goes in the next major version.
    */
   performance?: {
     slowThreshold?: number;
@@ -886,7 +891,7 @@ export interface SyncConfig {
   enabled?: boolean;
 
   /**
-   * Sync interval in milliseconds
+   * @deprecated Nothing reads this option. It goes in the next major version.
    */
   interval?: number;
 

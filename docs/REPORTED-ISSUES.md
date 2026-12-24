@@ -7,7 +7,7 @@ entry to `docs/RESOLVED-ISSUES.md` (add resolution date + the fixing npm version
 consumer-relevant guidance into the docs. External reporters may also use GitHub Issues; entries here are
 the authoritative fix queue. Fleet rule: `~/.claude/rules/project-issue-reporting.md` (owner machines).
 
-🔴 **The next issue is `ISSUE-33`.** Numbers are never reused, even after an entry is archived — the next
+🔴 **The next issue is `ISSUE-34`.** Numbers are never reused, even after an entry is archived — the next
 id is one past the highest that has ever existed in either file. `ISSUE-09` was briefly assigned twice
 (2026-08-25 LabFlow/ClearHire and 2026-09-01 Trizlink); the later filing was renumbered to `ISSUE-10`
 when both were resolved.
@@ -24,6 +24,16 @@ Both key caches are keyed by salt, and every write makes a new salt. A page that
 until it closes. Nothing is exposed; it is memory only. Reading the same record again does use the cache.
 
 **Fix:** keep the newest 100 keys per cache.
+
+### ISSUE-33 — six options are accepted and never read
+
+**Status:** OPEN, marked deprecated on `main`, waiting for the next release; removal belongs to the next major version ·
+**Found:** 2026-12-24 while translating the docs · **Affects:** 5.0.0 and earlier, `src/types/index.ts`
+
+`native`, the top-level `cache`, `performance`, `debug.logOperations`, `debug.logPerformance` and `sync.interval` are in
+`StrataConfig`, and no code reads them. The docs showed three of them in examples; those examples are corrected.
+
+**Fix:** `@deprecated` now, so editors say it; remove them in the next major version.
 
 ---
 

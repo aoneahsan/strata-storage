@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `rxjs`, which `strata-storage/angular` imports, is declared as an optional peer.
 - README and AI guide links open the docs page directly, without a redirect.
 
+### Deprecated
+
+- **Options that never did anything are marked as such** (ISSUE-33): `native`, the top-level `cache`, `performance`,
+  `debug.logOperations`, `debug.logPerformance` and `sync.interval`. They still type-check and are still ignored; the next
+  major version removes them.
+
 ## [5.0.0] - 2026-12-24
 
 Five fixes for cases where Strata carried on quietly while data was unreachable or unencrypted. Four of them change
