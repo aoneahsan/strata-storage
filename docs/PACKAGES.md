@@ -88,6 +88,11 @@ one gates exactly one entry point.
 | `zone.js ~0.16.4` | Angular pins its own zone.js minor; a wider range resolves to a version Angular rejects. | The Angular dev dependency moves to a major that pins a different zone.js line. |
 | `engines.node >=24.13.0` | The consumer floor; development runs on Node 26.14.0 LTS (`.nvmrc`) with Yarn 4.19.0. The package is ESM-only, and this is the Node line where `require()` of an ESM graph works. **Raising this is a major** — it can break installs for consumers who changed nothing. | Only alongside a major release. |
 
+## Advisories (2026-12-24)
+
+`yarn npm audit --environment production` is empty: the package has no runtime dependencies. In development, the transitive packages named
+by the full audit were refreshed with `yarn up -R`; only `tar` 7.5.24 remains, held by node-gyp's `^7.5.7`. Recheck when node-gyp accepts tar 8.
+
 ## Capacitor 9 demo consumer
 
 `example-apps/demo-app` uses Capacitor core, Android, iOS and CLI `^9.2.1` to exercise the package through a separate app. It uses `@trapezedev/configure ^7.1.13` for native configuration, React and React DOM `^19.3.1` for its screen, React Router `^7.18.8` for navigation, Vite `^8.4.6` and the React plugin `^6.4.0` for the web build, TypeScript `~6.0.3` for type checking, and `@types/react ^19.3.4` / `@types/react-dom ^19.3.0` for declarations. It runs on Node 26.14.0 with Yarn 4.19.0. Its `strata-storage` dependency is a local portal to this repository; the demo is never published.
