@@ -295,7 +295,7 @@ await storage.set('secret', token, { storage: 'secure' });
 
 **SQLite multi-store** (2.6.0): each `new SqliteAdapter({ database, table })` is an isolated store — distinct `(database, table)` pairs map to distinct physical `.db` files / tables natively and cannot collide. **Filesystem** (2.6.0): one JSON file per key under the app's documents/files directory; `isAvailable()` now returns `true` on iOS and Android.
 
-Native adapters depend on the downstream Capacitor project setup; follow the [device-verification guide](https://stratastorage-docs.aoneahsan.com/guides/platforms/device-verification) to verify on a real iOS + Android device.
+Native adapters depend on the downstream Capacitor project setup; follow the [device-verification guide](https://stratastorage-docs.aoneahsan.com/guides/platforms/device-verification/) to verify on a real iOS + Android device.
 
 ### Firebase cross-device sync (optional)
 
@@ -396,12 +396,12 @@ const storage = defineStorage({
 Full documentation lives at **https://stratastorage-docs.aoneahsan.com**:
 
 - [Documentation home](https://stratastorage-docs.aoneahsan.com/)
-- [For AI Agents (this guide, expanded)](https://stratastorage-docs.aoneahsan.com/ai)
-- [Core API](https://stratastorage-docs.aoneahsan.com/api/core/strata)
-- [Firebase sync](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase)
-- [URL Adapter](https://stratastorage-docs.aoneahsan.com/api/adapters/web/url)
-- [Recovery & Integrity](https://stratastorage-docs.aoneahsan.com/api/features/recovery)
-- [Changelog](https://stratastorage-docs.aoneahsan.com/reference/changelog)
+- [For AI Agents (this guide, expanded)](https://stratastorage-docs.aoneahsan.com/ai/)
+- [Core API](https://stratastorage-docs.aoneahsan.com/api/core/strata/)
+- [Firebase sync](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase/)
+- [URL Adapter](https://stratastorage-docs.aoneahsan.com/api/adapters/web/url/)
+- [Recovery & Integrity](https://stratastorage-docs.aoneahsan.com/api/features/recovery/)
+- [Changelog](https://stratastorage-docs.aoneahsan.com/reference/changelog/)
 - Machine-readable: [`/llms.txt`](https://stratastorage-docs.aoneahsan.com/llms.txt) · [`/llms-full.txt`](https://stratastorage-docs.aoneahsan.com/llms-full.txt)
 
 Project: [npm](https://www.npmjs.com/package/strata-storage) · [GitHub](https://github.com/aoneahsan/strata-storage) · [Report an issue](https://github.com/aoneahsan/strata-storage/issues)

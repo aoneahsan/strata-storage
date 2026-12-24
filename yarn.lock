@@ -2158,6 +2158,7 @@ __metadata:
     "@capacitor/core": ^9.0.0
     firebase: ">=10.0.0"
     react: ">=19.2.3"
+    rxjs: ">=7.4.0"
     vue: ">=3.5.26"
   peerDependenciesMeta:
     "@angular/core":
@@ -2169,6 +2170,8 @@ __metadata:
     firebase:
       optional: true
     react:
+      optional: true
+    rxjs:
       optional: true
     vue:
       optional: true

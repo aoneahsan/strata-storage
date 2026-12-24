@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The encryption key cache has a limit.** Every encrypted write uses a new salt, so each one added a derived key that
   stayed in memory until the page closed. The newest 100 are kept.
+- `rxjs`, which `strata-storage/angular` imports, is declared as an optional peer.
+- README and AI guide links open the docs page directly, without a redirect.
 
 ## [5.0.0] - 2026-12-24
 

@@ -25,7 +25,7 @@
 | npm | [`strata-storage`](https://www.npmjs.com/package/strata-storage) |
 | Docs | [stratastorage-docs.aoneahsan.com](https://stratastorage-docs.aoneahsan.com) |
 | Website | [stratastorage.aoneahsan.com](https://stratastorage.aoneahsan.com) |
-| Everything | [All apps](https://stratastorage-docs.aoneahsan.com/apps) |
+| Everything | [All apps](https://stratastorage-docs.aoneahsan.com/apps/) |
 
 > [!IMPORTANT]
 > In a Capacitor app, run **`npx cap sync`** after installing. Without it the native module is never
@@ -146,6 +146,7 @@ integrity feature specifically — its checksums are non-cryptographic, so use t
 | `react` | `>=19.2.3` | Optional peer — only for `strata-storage/react`. |
 | `vue` | `>=3.5.26` | Optional peer — only for `strata-storage/vue`. |
 | `@angular/core`, `@angular/forms` | `>=21.0.6` | Optional peers — only for `strata-storage/angular`. |
+| `rxjs` | `>=7.4.0` | Optional peer — only for `strata-storage/angular`; an Angular app already has it. |
 | `firebase` | `>=10.0.0` | Optional peer — only for `strata-storage/firebase`. |
 
 <a id="installation"></a>
@@ -156,7 +157,7 @@ yarn add strata-storage
 ```
 
 > **5.x is the maintained line.** 4.x gets no more releases. The
-> [migration guide](https://stratastorage-docs.aoneahsan.com/migration) lists the four changes to check.
+> [migration guide](https://stratastorage-docs.aoneahsan.com/migration/) lists what to check.
 
 Nothing else is needed for web use. Install only the optional peer you actually import:
 
@@ -349,7 +350,7 @@ The `URLAdapter` takes its own options: `mode` (`'query'` \| `'hash'`, default `
 (default `'strata.'`), `history` (`'push'` \| `'replace'`, default `'replace'`) and `maxLength` (default
 `2000`).
 
-Full reference: [Configuration](https://stratastorage-docs.aoneahsan.com/configuration).
+Full reference: [Configuration](https://stratastorage-docs.aoneahsan.com/configuration/).
 
 <a id="api-reference"></a>
 ## 🔧 API Reference&nbsp;[#](#api-reference)
@@ -358,29 +359,29 @@ An index of the main surface. Full signatures and behaviour live on the docs sit
 
 | Export | Signature | Docs |
 |---|---|---|
-| `storage` | a ready-made `Strata` instance — `strata-storage/default` | [→](https://stratastorage-docs.aoneahsan.com/quick-start) |
-| `defineStorage` | `(config?: StrataConfig) => Strata` | [→](https://stratastorage-docs.aoneahsan.com/configuration) |
-| `Strata` | `new (config?: StrataConfig)` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
-| `.get` / `.set` | `get<T>(key, opts?) => Promise<T \| null>` · `set<T>(key, value, opts?) => Promise<void>` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
-| `.remove` / `.clear` / `.has` / `.keys` | `(key?, opts?) => Promise<…>` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
-| `.getSync` / `.setSync` / `.removeSync` / `.hasSync` / `.keysSync` / `.clearSync` | synchronous equivalents, sync-capable adapters only | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
-| `.query` | `(condition, opts?) => Promise<Array<{ key, value }>>` | [→](https://stratastorage-docs.aoneahsan.com/guides/features/queries) |
-| `.subscribe` | `(cb, opts?) => UnsubscribeFunction` | [→](https://stratastorage-docs.aoneahsan.com/guides/features/sync) |
-| `.getTTL` / `.extendTTL` / `.persist` / `.getExpiring` / `.cleanupExpired` | TTL inspection and maintenance | [→](https://stratastorage-docs.aoneahsan.com/api/features/ttl) |
-| `.snapshot` / `.restore` / `.export` / `.import` | portable backup and transfer | [→](https://stratastorage-docs.aoneahsan.com/api/features/recovery) |
-| `.size` / `.getCapabilities` / `.getAvailableStorageTypes` | introspection | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
-| `.registerAdapter` / `.refreshAdapters` / `.close` | lifecycle | [→](https://stratastorage-docs.aoneahsan.com/api/adapters) |
-| `computeChecksum` / `verifyChecksum` | `(data) => string` · `(data, sum) => boolean` | [→](https://stratastorage-docs.aoneahsan.com/api/features/recovery) |
-| `URLAdapter` and the six web adapters | `new (config?)` | [→](https://stratastorage-docs.aoneahsan.com/api/adapters) |
-| `registerCapacitorAdapters` | `(strata) => Promise<void>` — `strata-storage/capacitor` | [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/capacitor) |
-| `enableFirebaseSync` | `(strata, config) => Promise<void>` — `strata-storage/firebase` | [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase) |
-| Error classes | `StrataError`, `StorageError`, `StorageReadError`, `IntegrityError`, `QuotaExceededError`, `EncryptionError`, `CompressionError`, `SerializationError`, `ValidationError`, `NotSupportedError`, `AdapterNotAvailableError` | [→](https://stratastorage-docs.aoneahsan.com/api/core/errors) |
+| `storage` | a ready-made `Strata` instance — `strata-storage/default` | [→](https://stratastorage-docs.aoneahsan.com/quick-start/) |
+| `defineStorage` | `(config?: StrataConfig) => Strata` | [→](https://stratastorage-docs.aoneahsan.com/configuration/) |
+| `Strata` | `new (config?: StrataConfig)` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata/) |
+| `.get` / `.set` | `get<T>(key, opts?) => Promise<T \| null>` · `set<T>(key, value, opts?) => Promise<void>` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata/) |
+| `.remove` / `.clear` / `.has` / `.keys` | `(key?, opts?) => Promise<…>` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata/) |
+| `.getSync` / `.setSync` / `.removeSync` / `.hasSync` / `.keysSync` / `.clearSync` | synchronous equivalents, sync-capable adapters only | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata/) |
+| `.query` | `(condition, opts?) => Promise<Array<{ key, value }>>` | [→](https://stratastorage-docs.aoneahsan.com/guides/features/queries/) |
+| `.subscribe` | `(cb, opts?) => UnsubscribeFunction` | [→](https://stratastorage-docs.aoneahsan.com/guides/features/sync/) |
+| `.getTTL` / `.extendTTL` / `.persist` / `.getExpiring` / `.cleanupExpired` | TTL inspection and maintenance | [→](https://stratastorage-docs.aoneahsan.com/api/features/ttl/) |
+| `.snapshot` / `.restore` / `.export` / `.import` | portable backup and transfer | [→](https://stratastorage-docs.aoneahsan.com/api/features/recovery/) |
+| `.size` / `.getCapabilities` / `.getAvailableStorageTypes` | introspection | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata/) |
+| `.registerAdapter` / `.refreshAdapters` / `.close` | lifecycle | [→](https://stratastorage-docs.aoneahsan.com/api/adapters/) |
+| `computeChecksum` / `verifyChecksum` | `(data) => string` · `(data, sum) => boolean` | [→](https://stratastorage-docs.aoneahsan.com/api/features/recovery/) |
+| `URLAdapter` and the six web adapters | `new (config?)` | [→](https://stratastorage-docs.aoneahsan.com/api/adapters/) |
+| `registerCapacitorAdapters` | `(strata) => Promise<void>` — `strata-storage/capacitor` | [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/capacitor/) |
+| `enableFirebaseSync` | `(strata, config) => Promise<void>` — `strata-storage/firebase` | [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase/) |
+| Error classes | `StrataError`, `StorageError`, `StorageReadError`, `IntegrityError`, `QuotaExceededError`, `EncryptionError`, `CompressionError`, `SerializationError`, `ValidationError`, `NotSupportedError`, `AdapterNotAvailableError` | [→](https://stratastorage-docs.aoneahsan.com/api/core/errors/) |
 
 <a id="types"></a>
 ## 🧩 Types&nbsp;[#](#types)
 
 The types a consumer touches directly. Full definitions:
-[Types](https://stratastorage-docs.aoneahsan.com/api/core/types).
+[Types](https://stratastorage-docs.aoneahsan.com/api/core/types/).
 
 ```typescript
 type StorageType =
@@ -436,27 +437,27 @@ The CLI is optional — everything it produces can be written by hand.
 |---|---|
 | See every core call in one file | [`docs/examples/basic-usage.ts`](https://github.com/aoneahsan/strata-storage/blob/main/docs/examples/basic-usage.ts) |
 | Run a real app against a local build | [`example-apps/demo-app`](https://github.com/aoneahsan/strata-storage/tree/main/example-apps/demo-app) |
-| Browse framework and feature recipes | [Examples on the docs site](https://stratastorage-docs.aoneahsan.com/examples) |
+| Browse framework and feature recipes | [Examples on the docs site](https://stratastorage-docs.aoneahsan.com/examples/) |
 
 <a id="advanced-features"></a>
 ## 🎛️ Advanced Features&nbsp;[#](#advanced-features)
 
 - **Encryption** — AES-GCM through Web Crypto, per instance or per call.
-  [→](https://stratastorage-docs.aoneahsan.com/guides/features/encryption)
+  [→](https://stratastorage-docs.aoneahsan.com/guides/features/encryption/)
 - **Compression** — applied above a byte threshold you set.
-  [→](https://stratastorage-docs.aoneahsan.com/guides/features/compression)
+  [→](https://stratastorage-docs.aoneahsan.com/guides/features/compression/)
 - **TTL and expiry** — absolute or sliding, with a cleanup sweep.
-  [→](https://stratastorage-docs.aoneahsan.com/api/features/ttl)
+  [→](https://stratastorage-docs.aoneahsan.com/api/features/ttl/)
 - **Queries** — MongoDB-style conditions over stored values.
-  [→](https://stratastorage-docs.aoneahsan.com/guides/features/queries)
+  [→](https://stratastorage-docs.aoneahsan.com/guides/features/queries/)
 - **Cross-tab sync** — change notifications across tabs of one origin.
-  [→](https://stratastorage-docs.aoneahsan.com/guides/features/sync)
+  [→](https://stratastorage-docs.aoneahsan.com/guides/features/sync/)
 - **Integrity, durable writes, mirroring, snapshots** — the opt-in recovery set, all off by default.
-  [→](https://stratastorage-docs.aoneahsan.com/api/features/recovery)
+  [→](https://stratastorage-docs.aoneahsan.com/api/features/recovery/)
 - **Migrations** — an experimental adapter-level utility for reshaping stored data.
-  [→](https://stratastorage-docs.aoneahsan.com/guides/features/migrations)
+  [→](https://stratastorage-docs.aoneahsan.com/guides/features/migrations/)
 - **Firebase sync** — mirror values to Firestore or the Realtime Database.
-  [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase)
+  [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase/)
 
 <a id="recovery-troubleshooting"></a>
 ## 🚑 Recovery & Troubleshooting&nbsp;[#](#recovery-troubleshooting)
@@ -474,8 +475,8 @@ The CLI is optional — everything it produces can be written by hand.
 | `StorageReadError` naming a key that is "not on this device" | The app's data was restored from a backup, and Android never backs up the key that encrypted it | `await storage.clear({ storage: 'secure' })`, then have the person sign in again |
 | Console errors naming keys your app owns, not Strata's | A release older than 2.9.0 | Upgrade |
 
-More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troubleshooting) ·
-[FAQ](https://stratastorage-docs.aoneahsan.com/reference/faq).
+More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troubleshooting/) ·
+[FAQ](https://stratastorage-docs.aoneahsan.com/reference/faq/).
 
 <a id="limitations"></a>
 ## 🚧 Limitations&nbsp;[#](#limitations)
@@ -487,7 +488,7 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
   closed by another tab. Everything else is covered by the typecheck, lint and build gates, run locally before every release.
 - **Native behaviour cannot be verified from web or Node.** The iOS and Android adapters depend on your
   Capacitor project's own configuration, so verify them on a real device using the
-  [device-verification guide](https://stratastorage-docs.aoneahsan.com/guides/platforms/device-verification).
+  [device-verification guide](https://stratastorage-docs.aoneahsan.com/guides/platforms/device-verification/).
 - **Integrity checksums are not cryptographic.** They are FNV-1a: they cheaply catch accidental corruption
   such as truncated writes, and they do **not** resist deliberate tampering. Use encryption for that.
 - **The synchronous API is genuinely limited.** It works only on `memory`, `localStorage`,
@@ -515,15 +516,15 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
 
 | Document | Read it when |
 |---|---|
-| [Installation](https://stratastorage-docs.aoneahsan.com/installation) | setting the package up for the first time |
-| [Quick start](https://stratastorage-docs.aoneahsan.com/quick-start) | you want a working call in two minutes |
-| [Configuration](https://stratastorage-docs.aoneahsan.com/configuration) | you need the full option set |
-| [API reference](https://stratastorage-docs.aoneahsan.com/api) | you need an exact signature |
-| [Adapters](https://stratastorage-docs.aoneahsan.com/api/adapters) | choosing a backend, or writing your own |
-| [Platform guides](https://stratastorage-docs.aoneahsan.com/guides/platforms/capacitor) | wiring web, iOS, Android, Capacitor or Firebase |
-| [Recovery and integrity](https://stratastorage-docs.aoneahsan.com/api/features/recovery) | the data must survive corruption |
-| [Migration guide](https://stratastorage-docs.aoneahsan.com/migration) | upgrading from an earlier major |
-| [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troubleshooting) · [FAQ](https://stratastorage-docs.aoneahsan.com/reference/faq) | something is not behaving |
+| [Installation](https://stratastorage-docs.aoneahsan.com/installation/) | setting the package up for the first time |
+| [Quick start](https://stratastorage-docs.aoneahsan.com/quick-start/) | you want a working call in two minutes |
+| [Configuration](https://stratastorage-docs.aoneahsan.com/configuration/) | you need the full option set |
+| [API reference](https://stratastorage-docs.aoneahsan.com/api/) | you need an exact signature |
+| [Adapters](https://stratastorage-docs.aoneahsan.com/api/adapters/) | choosing a backend, or writing your own |
+| [Platform guides](https://stratastorage-docs.aoneahsan.com/guides/platforms/capacitor/) | wiring web, iOS, Android, Capacitor or Firebase |
+| [Recovery and integrity](https://stratastorage-docs.aoneahsan.com/api/features/recovery/) | the data must survive corruption |
+| [Migration guide](https://stratastorage-docs.aoneahsan.com/migration/) | upgrading from an earlier major |
+| [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troubleshooting/) · [FAQ](https://stratastorage-docs.aoneahsan.com/reference/faq/) | something is not behaving |
 | [AI integration guide](https://github.com/aoneahsan/strata-storage/blob/main/AI-INTEGRATION-GUIDE.md) | a coding agent is implementing against this package |
 | [llms.txt](https://stratastorage-docs.aoneahsan.com/llms.txt) · [llms-full.txt](https://stratastorage-docs.aoneahsan.com/llms-full.txt) | you need the docs as machine-readable text |
 
