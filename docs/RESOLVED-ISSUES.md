@@ -6,6 +6,44 @@ added, original detail kept, never deleted. Fleet rule: `~/.claude/rules/project
 
 ---
 
+### ISSUE-17 — the docs site uses blue `#2563eb`, not the website's Signal Coral
+- **Found:** 2026-11-03. The entry's three README and record points were corrected in 5.0.0; this one is left.
+- **Fix:** theme the docs site from the website tokens. **Priority:** low.
+
+**Resolved:** 2026-12-24 · **Fixed in:** docs `6b5a967`: `src/css/custom.css` takes the website's brand scale, canvas, ink and lines in both themes. Live with the next docs release.
+
+### ISSUE-18 — the website writes around Strata and states sessionStorage history wrongly
+- **Found:** 2026-11-03, while capturing the LinkedIn cards (live stratastorage.aoneahsan.com).
+- **What:** (1) `strata-storage-website/src/stores/theme-store.ts:101` persists `strata-storage-theme` straight to localStorage
+  on every visit, outside Strata (the site's own rule is that nothing else touches storage); (2) the home migration
+  section and the 3.0.0 changelog say sessionStorage keys used `strata:` since 3.0, true only from 3.1.0 (ISSUE-13);
+  (3) `public/favicon.svg` and `public/strata-logo.svg` are the old indigo mark; (4) the site's "Not the right tool
+  when" list has 3 items, the README 4.
+- **Fix:** route the theme store through Strata (or remove it), correct the two texts, replace the old marks, align the
+  list. **Priority:** medium (1), low (2)–(4).
+
+**Resolved:** 2026-12-24 · **Fixed in:** website `b21dd96`: (1) the theme store had no user left and is deleted; (2) five texts now say localStorage since 3.0 and sessionStorage since 3.1; (3) the marks were replaced on 2026-11-10; (4) the list has the README's four items. Live with the next website release.
+
+### ISSUE-24 — The brand kit README still calls older marks live
+
+**Status:** RESOLVED · **Reported:** 2026-11-27 from the product PDF series · **Affects:** `brand-kit/README.md`
+
+**Symptom.** The kit README still lists older marks as the ones in use; they were replaced on 10 Nov (favicon, docs logo) and by 16 Nov (package README).
+
+**Suggested fix.** Update the "live marks" list in the kit README to what ships now.
+
+**Resolved:** 2026-12-24 · **Fixed in:** website `b21dd96`: the kit README names the marks that ship now.
+
+### ISSUE-26 — /about shows a different header menu, and the brand files have no public download
+
+**Status:** RESOLVED · **Reported:** 2026-11-27 from the product PDF series (point-of-view batches 2–11) · **Affects:** `strata-storage-website` (`/about` header), the brand kit
+
+**Symptom.** `https://stratastorage.aoneahsan.com/about` shows a different header menu from the home page. The brand files have no public download, so a writer or partner can't get the mark.
+
+**Suggested fix.** Use the shared header on `/about`; publish a brand download (SVG and PNG lockups) on the website or the docs.
+
+**Resolved:** 2026-12-24 · **Fixed in:** website `b21dd96`: the home page uses the same menu as every other page, and `/about` offers the logos as SVG, PNG and ZIP. Live with the next website release.
+
 ### ISSUE-30 — the iOS storage classes mark methods `@objc` that Objective-C cannot represent
 
 **Status:** RESOLVED · **Found:** 2026-12-24 while fixing ISSUE-29 · **Affects:** 4.0.1 and earlier, `ios/Plugin/*Storage.swift`
