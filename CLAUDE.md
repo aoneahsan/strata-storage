@@ -11,7 +11,7 @@
 | Guide bytes | 8,505 B |
 | Covered subtree | `strata-storage/` (public package repo); the kit root and sibling repos keep their own pairs |
 | Method | CLAUDE.md and AGENTS.md merged as a union into one mirrored guide; changed facts edited in place (2026-10-31) |
-| Fleet record | /home/ahsan/Documents/01-code/docs/tracking/project-context-budget-tracker.json |
+| Fleet record | the private workspace repository, `docs/tracking/project-context-budget-tracker.json` |
 
 **Context verified:** 2026-10-21. **Next routine review:** 2026-11-20. Public package `main` inside `../strata-storage-root/`; sibling docs and private marketing site are separate Git repositories. Use Yarn; never add an owner-created client package. The private legacy combined checkout is read-only.
 

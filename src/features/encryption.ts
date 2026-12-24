@@ -46,6 +46,9 @@ export interface EncryptedData {
  */
 export const DEFAULT_PBKDF2_ITERATIONS = 600000;
 
+/** Derived keys kept in memory, per kind. */
+const MAX_CACHED_KEYS = 100;
+
 /**
  * Encryption manager using Web Crypto API
  */
@@ -237,7 +240,7 @@ export class EncryptionManager {
       ['encrypt', 'decrypt'],
     );
 
-    this.keyCache.set(cacheKey, key);
+    this.remember(this.keyCache, cacheKey, key);
     return key;
   }
 
@@ -285,8 +288,20 @@ export class EncryptionManager {
       ['sign', 'verify'],
     );
 
-    this.macKeyCache.set(cacheKey, macKey);
+    this.remember(this.macKeyCache, cacheKey, macKey);
     return macKey;
+  }
+
+  /**
+   * Keep a derived key for the next read of the same record. Every write uses a
+   * new salt and so a new key, which is why the oldest one is dropped at the limit.
+   */
+  private remember(cache: Map<string, CryptoKey>, cacheKey: string, key: CryptoKey): void {
+    if (cache.size >= MAX_CACHED_KEYS) {
+      const oldest = cache.keys().next();
+      if (!oldest.done) cache.delete(oldest.value);
+    }
+    cache.set(cacheKey, key);
   }
 
   /**

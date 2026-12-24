@@ -5,6 +5,13 @@ All notable changes to Strata Storage will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **The encryption key cache has a limit.** Every encrypted write uses a new salt, so each one added a derived key that
+  stayed in memory until the page closed. The newest 100 are kept.
+
 ## [5.0.0] - 2026-12-24
 
 Five fixes for cases where Strata carried on quietly while data was unreachable or unencrypted. Four of them change

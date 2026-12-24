@@ -7,7 +7,7 @@ entry to `docs/RESOLVED-ISSUES.md` (add resolution date + the fixing npm version
 consumer-relevant guidance into the docs. External reporters may also use GitHub Issues; entries here are
 the authoritative fix queue. Fleet rule: `~/.claude/rules/project-issue-reporting.md` (owner machines).
 
-🔴 **The next issue is `ISSUE-32`.** Numbers are never reused, even after an entry is archived — the next
+🔴 **The next issue is `ISSUE-33`.** Numbers are never reused, even after an entry is archived — the next
 id is one past the highest that has ever existed in either file. `ISSUE-09` was briefly assigned twice
 (2026-08-25 LabFlow/ClearHire and 2026-09-01 Trizlink); the later filing was renumbered to `ISSUE-10`
 when both were resolved.
@@ -15,6 +15,15 @@ when both were resolved.
 ---
 
 ## Open
+
+### ISSUE-32 — every encrypted write leaves a derived key in memory
+
+**Status:** OPEN, fixed on `main`, waiting for the next release · **Found:** 2026-12-24 in the product audit (F-SEC-011) · **Affects:** 5.0.0 and earlier, `src/features/encryption.ts`
+
+Both key caches are keyed by salt, and every write makes a new salt. A page that writes 1,000 encrypted values keeps 1,000 keys
+until it closes. Nothing is exposed; it is memory only. Reading the same record again does use the cache.
+
+**Fix:** keep the newest 100 keys per cache.
 
 ### ISSUE-26 — /about shows a different header menu, and the brand files have no public download
 
