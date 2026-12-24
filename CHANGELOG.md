@@ -77,7 +77,7 @@ The storage API, data formats, Capacitor 9 peer range and zero-runtime-dependenc
 
 ### Changed
 
-- The native plugin now targets Capacitor 9, Android API 26 or newer, and iOS 16 or newer. Capacitor 8 apps can continue using the 3.x release line.
+- The native plugin now targets Capacitor 9, Android API 26 or newer, and iOS 16 or newer. Capacitor 8 apps can stay on 3.x, which gets no more releases.
 - Android supplies its R8 consumer rules to host apps. The plugin build uses Android Gradle Plugin 9.4.1 and compiles against API 37.
 - Development dependencies were updated to current supported stable releases. TypeScript remains on 6.0.3 while the lint parser does not support TypeScript 7.
 
