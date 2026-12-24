@@ -12,9 +12,8 @@ import type {
   SizeInfo,
 } from '@/types';
 import { StrataStorage } from '@/plugin';
-import { StorageError } from '@/utils/errors';
+import { StorageError, StorageReadError } from '@/utils/errors';
 import { isCapacitor } from '@/utils';
-import { logger } from '@/utils/logger';
 
 /**
  * Native preferences adapter using Capacitor plugin
@@ -70,14 +69,13 @@ export class PreferencesAdapter extends BaseAdapter {
 
       // Check TTL
       if (this.isExpired(value)) {
-        await this.remove(key);
+        await this.dropExpired(key);
         return null;
       }
 
       return value;
     } catch (error) {
-      logger.error(`Failed to get key ${key} from preferences:`, error);
-      return null;
+      throw new StorageReadError(key, this.name, error);
     }
   }
 
@@ -87,7 +85,7 @@ export class PreferencesAdapter extends BaseAdapter {
   async set<T = unknown>(key: string, value: StorageValue<T>): Promise<void> {
     // Only pay for a read-before-write (a native bridge round-trip) when a
     // subscriber actually needs the previous value for the change event.
-    const oldValue = this.hasChangeListeners() ? await this.get(key) : null;
+    const oldValue = await this.readPrevious(key);
 
     try {
       await StrataStorage.set({
@@ -108,7 +106,7 @@ export class PreferencesAdapter extends BaseAdapter {
   async remove(key: string): Promise<void> {
     // Only pay for a read-before-write (a native bridge round-trip) when a
     // subscriber actually needs the previous value for the change event.
-    const oldValue = this.hasChangeListeners() ? await this.get(key) : null;
+    const oldValue = await this.readPrevious(key);
 
     try {
       await StrataStorage.remove({
@@ -159,8 +157,7 @@ export class PreferencesAdapter extends BaseAdapter {
       // Check for expired keys
       const validKeys: string[] = [];
       for (const key of keys) {
-        const value = await this.get(key);
-        if (value) {
+        if (await this.isListable(key)) {
           validKeys.push(key);
         }
       }

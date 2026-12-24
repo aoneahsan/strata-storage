@@ -42,7 +42,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
 
     /// Opens (or creates) the database file `<dbName>` under Documents.
     /// `dbName` MUST already be a sanitized filename (e.g. `storage.db`).
-    @objc public init(dbName: String = "strata_storage.db") {
+    public init(dbName: String = "strata_storage.db") {
         self.dbName = dbName
         super.init()
         do {
@@ -52,7 +52,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
         }
     }
 
-    @objc public var isOpen: Bool {
+    public var isOpen: Bool {
         return db != nil
     }
 
@@ -150,7 +150,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
      * `tags`/`metadata` are extracted into their own columns for TTL + query.
      * Values are bound parameters; only `table` is interpolated (pre-sanitized).
      */
-    @objc public func set(table: String, key: String, wrapper: [String: Any]) throws -> Bool {
+    public func set(table: String, key: String, wrapper: [String: Any]) throws -> Bool {
         guard let db = db else { throw notInitializedError() }
         try ensureTable(table)
 
@@ -217,17 +217,13 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
     /**
      * Read the wrapper object for `key` from `table`.
      *
-     * Returns the decoded `StorageValue` wrapper dictionary, or `nil` for a
-     * missing row OR when stored bytes do not parse as a JSON object
-     * (legacy/corrupt data is treated as a miss, never a crash).
+     * Returns the decoded `StorageValue` wrapper dictionary, or `nil` when the
+     * row does not exist. A failed query or a damaged value throws.
      */
-    @objc public func get(table: String, key: String) -> [String: Any]? {
-        guard let db = db else {
-            os_log("Database not initialized", log: logger, type: .error)
-            return nil
-        }
-        // Reading a table that was never created is a miss, not an error.
-        try? ensureTable(table)
+    public func get(table: String, key: String) throws -> [String: Any]? {
+        guard let db = db else { throw notInitializedError() }
+        // Creates the table when it is new, so reading one never written is a miss.
+        try ensureTable(table)
 
         let querySQL = "SELECT value FROM \(table) WHERE key = ? LIMIT 1"
         var statement: OpaquePointer?
@@ -235,23 +231,35 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
 
         guard sqlite3_prepare_v2(db, querySQL, -1, &statement, nil) == SQLITE_OK,
               sqlite3_bind_text(statement, 1, key, -1, SQLITE_TRANSIENT) == SQLITE_OK else {
-            return nil
+            throw readError(String(cString: sqlite3_errmsg(db)))
         }
 
-        guard sqlite3_step(statement) == SQLITE_ROW,
-              let blob = sqlite3_column_blob(statement, 0) else {
-            return nil
+        let step = sqlite3_step(statement)
+        if step == SQLITE_DONE { return nil }
+        guard step == SQLITE_ROW else {
+            throw readError(String(cString: sqlite3_errmsg(db)))
+        }
+        guard let blob = sqlite3_column_blob(statement, 0) else {
+            throw readError("The stored value is empty")
         }
 
         let valueData = Data(bytes: blob, count: Int(sqlite3_column_bytes(statement, 0)))
-        // The wrapper is always a JSON object. Anything else = legacy/corrupt → miss.
-        guard let wrapper = try? JSONSerialization.jsonObject(with: valueData, options: []) as? [String: Any] else {
-            return nil
+        // The wrapper is always a JSON object. Anything else is damage, not a miss.
+        guard let wrapper = try JSONSerialization.jsonObject(with: valueData, options: []) as? [String: Any] else {
+            throw readError("The stored value is damaged")
         }
         return wrapper
     }
 
-    @objc public func remove(table: String, key: String) -> Bool {
+    private func readError(_ message: String) -> NSError {
+        return NSError(
+            domain: "StrataStorage.SQLiteStorage",
+            code: -1,
+            userInfo: [NSLocalizedDescriptionKey: message]
+        )
+    }
+
+    public func remove(table: String, key: String) -> Bool {
         guard let db = db else {
             os_log("Database not initialized", log: logger, type: .error)
             return false
@@ -269,7 +277,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
         return sqlite3_step(statement) == SQLITE_DONE
     }
 
-    @objc public func clear(table: String, prefix: String? = nil) -> Bool {
+    public func clear(table: String, prefix: String? = nil) -> Bool {
         guard let db = db else {
             os_log("Database not initialized", log: logger, type: .error)
             return false
@@ -297,7 +305,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
         return sqlite3_step(statement) == SQLITE_DONE
     }
 
-    @objc public func keys(table: String, pattern: String? = nil) -> [String] {
+    public func keys(table: String, pattern: String? = nil) -> [String] {
         guard let db = db else {
             os_log("Database not initialized", log: logger, type: .error)
             return []
@@ -344,7 +352,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
      * `metadata` = SUM(LENGTH(metadata)) treating NULL as 0. The plugin decides
      * whether to surface the `detailed` segment based on the `detailed` flag.
      */
-    @objc public func size(table: String) throws -> [String: Int] {
+    public func size(table: String) throws -> [String: Int] {
         guard let db = db else { throw notInitializedError() }
         try ensureTable(table)
 
@@ -390,7 +398,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
      * The `condition` argument is accepted for forward-compatibility but is not
      * yet pushed down into SQL.
      */
-    @objc public func query(table: String, condition: [String: Any]) -> [[String: Any]] {
+    public func query(table: String, condition: [String: Any]) -> [[String: Any]] {
         guard let db = db else {
             os_log("Database not initialized", log: logger, type: .error)
             return []
@@ -426,7 +434,7 @@ private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.sel
      * SQL (no lazy per-key deletion on read), this is what reclaims their
      * physical storage; the JS adapter calls it on its TTL cleanup tick.
      */
-    @objc public func cleanupExpired(table: String) -> Int {
+    public func cleanupExpired(table: String) -> Int {
         guard let db = db else {
             os_log("Database not initialized", log: logger, type: .error)
             return 0

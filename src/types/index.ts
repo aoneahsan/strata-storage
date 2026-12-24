@@ -383,6 +383,20 @@ export interface StrataConfig {
   defaultStorages?: StorageType[];
 
   /**
+   * Whether an instance that lists `secure` may use an unencrypted store when the
+   * encrypted one cannot serve the operation. Default `false`: it throws instead.
+   *
+   * - `'web'`: allowed in a browser, where no encrypted native store exists, and
+   *   still refused inside an iOS or Android app. Use it when one config serves both.
+   * - `true`: allowed everywhere.
+   *
+   * It applies to stores listed after `secure`, in `defaultStorages` or in a
+   * per-call `storage` list. The synchronous API has no encrypted store, so
+   * `setSync()` follows the same rule.
+   */
+  allowInsecureFallback?: boolean | 'web';
+
+  /**
    * Key prefix for the web adapters that share a storage area with every other
    * script on the origin (`localStorage`, `sessionStorage`).
    *

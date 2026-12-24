@@ -14,7 +14,7 @@ import type {
   UnsubscribeFunction,
   QueryCondition,
 } from '@/types';
-import { NotSupportedError } from '@/utils/errors';
+import { NotSupportedError, StorageReadError } from '@/utils/errors';
 import { EventEmitter, matchGlob, getObjectSize, deserialize, isStorageEnvelope } from '@/utils';
 import { logger } from '@/utils/logger';
 import { QueryEngine } from '@/features/query';
@@ -99,13 +99,54 @@ export abstract class BaseAdapter implements StorageAdapter {
 
     let removed = 0;
     for (const key of keys) {
-      const item = await this.get(key);
-      if (item?.expires && item.expires <= now) {
-        await this.remove(key);
-        removed++;
+      try {
+        const item = await this.get(key);
+        if (item?.expires && item.expires <= now) {
+          await this.remove(key);
+          removed++;
+        }
+      } catch (error) {
+        // One unreadable entry must not stop the sweep, and must not be deleted:
+        // its expiry is unknown.
+        if (!(error instanceof StorageReadError)) throw error;
+        logger.debug(`${this.name}: TTL sweep skipped an unreadable key "${key}".`);
       }
     }
     return removed;
+  }
+
+  /**
+   * The value a change event reports as `oldValue`, or null when nobody listens.
+   * A failed read here never blocks the write it precedes: overwriting or
+   * removing a damaged entry is how a caller recovers from it.
+   */
+  protected async readPrevious(key: string): Promise<StorageValue | null> {
+    if (!this.hasChangeListeners()) return null;
+    try {
+      return await this.get(key);
+    } catch (error) {
+      logger.debug(`${this.name}: previous value of "${key}" is unreadable.`, error);
+      return null;
+    }
+  }
+
+  /** Remove an entry found expired during a read; a failed removal is not a failed read. */
+  protected async dropExpired(key: string): Promise<void> {
+    try {
+      await this.remove(key);
+    } catch (error) {
+      logger.debug(`${this.name}: could not remove expired key "${key}".`, error);
+    }
+  }
+
+  /** Whether `keys()` lists this key: live entries, plus entries that exist but cannot be read. */
+  protected async isListable(key: string): Promise<boolean> {
+    try {
+      return (await this.get(key)) !== null;
+    } catch (error) {
+      if (!(error instanceof StorageReadError)) throw error;
+      return true;
+    }
   }
 
   /**

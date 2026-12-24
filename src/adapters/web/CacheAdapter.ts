@@ -13,8 +13,12 @@ import type {
   QueryCondition,
 } from '@/types';
 import { getObjectSize, serialize, deserialize } from '@/utils';
-import { StorageError, QuotaExceededError, NotSupportedError } from '@/utils/errors';
-import { logger } from '@/utils/logger';
+import {
+  StorageError,
+  QuotaExceededError,
+  NotSupportedError,
+  StorageReadError,
+} from '@/utils/errors';
 
 /**
  * Cache API adapter for Service Worker environments
@@ -80,6 +84,22 @@ export class CacheAdapter extends BaseAdapter {
   }
 
   /**
+   * Run an operation on a live Cache. A Cache deleted elsewhere (site data
+   * cleared, `caches.delete` in another tab) answers NotFoundError to every call;
+   * the handle is dropped and reopened once before the failure is reported.
+   */
+  private async withCache<R>(operation: (cache: Cache) => Promise<R>): Promise<R> {
+    const cache = await this.openCache();
+    try {
+      return await operation(cache);
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name !== 'NotFoundError') throw error;
+      if (this.cache === cache) this.cache = undefined;
+      return operation(await this.openCache());
+    }
+  }
+
+  /**
    * Create URL for key
    */
   private keyToUrl(key: string): string {
@@ -100,49 +120,50 @@ export class CacheAdapter extends BaseAdapter {
    * Get a value from cache
    */
   async get<T = unknown>(key: string): Promise<StorageValue<T> | null> {
-    const cache = await this.openCache();
-    const url = this.keyToUrl(key);
-
+    let raw: string | undefined;
     try {
-      const response = await cache.match(url);
-      if (!response) return null;
-
-      const data = deserialize(await response.text()) as StorageValue<T>;
-
-      // Check TTL
-      if (this.isExpired(data)) {
-        await this.remove(key);
-        return null;
-      }
-
-      return data;
+      raw = await this.withCache(async (cache) => {
+        const response = await cache.match(this.keyToUrl(key));
+        return response?.text();
+      });
     } catch (error) {
-      logger.error(`Failed to get key ${key} from cache:`, error);
+      throw new StorageReadError(key, this.name, error);
+    }
+    if (raw === undefined) return null;
+
+    // `setBinary()` entries share this cache and carry no envelope; they are not
+    // readable through get().
+    const data = this.parseOwnValue<T>(raw, key);
+    if (!data) return null;
+
+    if (this.isExpired(data)) {
+      await this.dropExpired(key);
       return null;
     }
+    return data;
   }
 
   /**
    * Set a value in cache
    */
   async set<T = unknown>(key: string, value: StorageValue<T>): Promise<void> {
-    const cache = await this.openCache();
     const url = this.keyToUrl(key);
-    const oldValue = await this.get(key);
+    const oldValue = await this.readPrevious(key);
 
     try {
       // Create Response with the data (shared serialize preserves Date/Map/Set
       // etc., matching the other adapters instead of raw JSON).
-      const response = new Response(serialize(value), {
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Strata-Created': value.created.toString(),
-          'X-Strata-Updated': value.updated.toString(),
-          'X-Strata-Expires': value.expires?.toString() || '',
-        },
-      });
+      const createResponse = () =>
+        new Response(serialize(value), {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Strata-Created': value.created.toString(),
+            'X-Strata-Updated': value.updated.toString(),
+            'X-Strata-Expires': value.expires?.toString() || '',
+          },
+        });
 
-      await cache.put(url, response);
+      await this.withCache((cache) => cache.put(url, createResponse()));
       this.emitChange(key, oldValue?.value, value.value, 'local');
     } catch (error) {
       if (this.isQuotaError(error)) {
@@ -156,7 +177,6 @@ export class CacheAdapter extends BaseAdapter {
    * Remove a value from cache
    */
   async remove(key: string): Promise<void> {
-    const cache = await this.openCache();
     const url = this.keyToUrl(key);
 
     // Read raw via cache.match — NOT via get(), which deletes an expired entry
@@ -164,7 +184,7 @@ export class CacheAdapter extends BaseAdapter {
     // a listener needs the old value.
     let oldValue: StorageValue | null = null;
     if (this.hasChangeListeners()) {
-      const response = await cache.match(url);
+      const response = await this.withCache((cache) => cache.match(url));
       if (response) {
         try {
           oldValue = deserialize(await response.text()) as StorageValue;
@@ -174,7 +194,7 @@ export class CacheAdapter extends BaseAdapter {
       }
     }
 
-    const deleted = await cache.delete(url);
+    const deleted = await this.withCache((cache) => cache.delete(url));
 
     if (deleted && oldValue) {
       this.emitChange(key, oldValue.value, undefined, 'local');
@@ -201,16 +221,14 @@ export class CacheAdapter extends BaseAdapter {
    * Get all keys
    */
   async keys(pattern?: string | RegExp): Promise<string[]> {
-    const cache = await this.openCache();
-    const requests = await cache.keys();
+    const requests = await this.withCache((cache) => cache.keys());
     const keys: string[] = [];
 
     for (const request of requests) {
       const key = this.urlToKey(request.url);
 
       // Check if not expired
-      const value = await this.get(key);
-      if (value) {
+      if (await this.isListable(key)) {
         keys.push(key);
       }
     }
@@ -222,8 +240,7 @@ export class CacheAdapter extends BaseAdapter {
    * Query cache with conditions
    */
   async query<T = unknown>(condition: QueryCondition): Promise<Array<{ key: string; value: T }>> {
-    const cache = await this.openCache();
-    const requests = await cache.keys();
+    const requests = await this.withCache((cache) => cache.keys());
     const results: Array<{ key: string; value: T }> = [];
 
     for (const request of requests) {
@@ -251,8 +268,7 @@ export class CacheAdapter extends BaseAdapter {
    * Get storage size
    */
   async size(detailed?: boolean): Promise<SizeInfo> {
-    const cache = await this.openCache();
-    const requests = await cache.keys();
+    const requests = await this.withCache((cache) => cache.keys());
     let total = 0;
     let count = 0;
     let keySize = 0;
@@ -260,7 +276,7 @@ export class CacheAdapter extends BaseAdapter {
     let metadataSize = 0;
 
     for (const request of requests) {
-      const response = await cache.match(request);
+      const response = await this.withCache((cache) => cache.match(request));
       if (response) {
         count++;
         const key = this.urlToKey(request.url);
@@ -303,7 +319,6 @@ export class CacheAdapter extends BaseAdapter {
     data: ArrayBuffer | Blob,
     metadata?: Record<string, unknown>,
   ): Promise<void> {
-    const cache = await this.openCache();
     const url = this.keyToUrl(key);
     const now = Date.now();
 
@@ -316,14 +331,15 @@ export class CacheAdapter extends BaseAdapter {
     };
 
     // Create Response with binary data
-    const response = new Response(data, {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'X-Strata-Metadata': JSON.stringify(storageMetadata),
-      },
-    });
+    const createResponse = () =>
+      new Response(data, {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Strata-Metadata': JSON.stringify(storageMetadata),
+        },
+      });
 
-    await cache.put(url, response);
+    await this.withCache((cache) => cache.put(url, createResponse()));
     this.emitChange(key, undefined, metadata || {}, 'local');
   }
 
@@ -333,11 +349,10 @@ export class CacheAdapter extends BaseAdapter {
   async getBinary(
     key: string,
   ): Promise<{ data: ArrayBuffer; metadata?: Record<string, unknown> } | null> {
-    const cache = await this.openCache();
     const url = this.keyToUrl(key);
 
     try {
-      const response = await cache.match(url);
+      const response = await this.withCache((cache) => cache.match(url));
       if (!response) return null;
 
       const metadataHeader = response.headers.get('X-Strata-Metadata');
@@ -351,8 +366,7 @@ export class CacheAdapter extends BaseAdapter {
       const data = await response.arrayBuffer();
       return { data, metadata: metadata?.value };
     } catch (error) {
-      logger.error(`Failed to get binary data for key ${key}:`, error);
-      return null;
+      throw new StorageReadError(key, this.name, error);
     }
   }
 

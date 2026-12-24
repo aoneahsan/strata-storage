@@ -14,7 +14,7 @@ import type {
   Transaction,
 } from '@/types';
 import { StrataStorage } from '@/plugin';
-import { StorageError, TransactionError } from '@/utils/errors';
+import { StorageError, TransactionError, StorageReadError } from '@/utils/errors';
 import { isCapacitor } from '@/utils';
 import { logger } from '@/utils/logger';
 
@@ -130,14 +130,13 @@ export class SqliteAdapter extends BaseAdapter {
 
       // Check TTL
       if (this.isExpired(value)) {
-        await this.remove(key);
+        await this.dropExpired(key);
         return null;
       }
 
       return value;
     } catch (error) {
-      logger.error(`Failed to get key ${key} from SQLite:`, error);
-      return null;
+      throw new StorageReadError(key, this.name, error);
     }
   }
 
@@ -147,7 +146,7 @@ export class SqliteAdapter extends BaseAdapter {
   async set<T = unknown>(key: string, value: StorageValue<T>): Promise<void> {
     // Only pay for a read-before-write (a native bridge round-trip) when a
     // subscriber actually needs the previous value for the change event.
-    const oldValue = this.hasChangeListeners() ? await this.get(key) : null;
+    const oldValue = await this.readPrevious(key);
 
     try {
       await StrataStorage.set({
@@ -170,7 +169,7 @@ export class SqliteAdapter extends BaseAdapter {
   async remove(key: string): Promise<void> {
     // Only pay for a read-before-write (a native bridge round-trip) when a
     // subscriber actually needs the previous value for the change event.
-    const oldValue = this.hasChangeListeners() ? await this.get(key) : null;
+    const oldValue = await this.readPrevious(key);
 
     try {
       await StrataStorage.remove({

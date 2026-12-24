@@ -86,7 +86,7 @@ public class FilesystemStorage {
      * Read + parse the full wrapper for {@code key}. Missing file → {@code null}.
      * Unparseable contents → {@code null} (treated as a miss; never throws).
      */
-    public synchronized JSObject get(String key) {
+    public synchronized JSObject get(String key) throws IOException {
         File file = fileForKey(key);
         if (!file.exists() || !file.isFile()) {
             return null;
@@ -95,11 +95,7 @@ public class FilesystemStorage {
             String json = readFile(file);
             return new JSObject(json);
         } catch (JSONException parseError) {
-            Log.w("StrataStorage", "Unparseable filesystem value for key " + key);
-            return null;
-        } catch (IOException ioError) {
-            Log.e("StrataStorage", "Failed to read filesystem value for key " + key, ioError);
-            return null;
+            throw new IOException("The stored value is damaged", parseError);
         }
     }
 

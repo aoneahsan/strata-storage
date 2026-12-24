@@ -34,19 +34,19 @@
 
 Strata Storage gives you one `get`/`set`/`remove`/`query`/`subscribe` API over every storage backend a
 cross-platform app touches: `localStorage`, `sessionStorage`, IndexedDB, cookies, the Cache API, the page
-URL, and — through Capacitor — the iOS Keychain, Android EncryptedSharedPreferences, native SQLite and the
-filesystem. The core is pure TypeScript with **no runtime dependencies**; React, Vue, Angular, Capacitor and
+URL, and — through Capacitor — the iOS Keychain, an Android store encrypted with Keystore keys, native
+SQLite and the filesystem. The core is pure TypeScript with **no runtime dependencies**; React, Vue, Angular, Capacitor and
 Firebase are optional peers you install only if you use them. Encryption, compression, TTL, cross-tab sync,
 integrity checksums and mirrored backups are opt-in per call or per instance.
 
 | | |
 |---|---|
-| **Version** | `4.0.1` |
+| **Version** | `5.0.0` |
 | **License** | MIT |
 | **Node** | `>=24.13.0` |
 | **Platforms** | Web · iOS · Android (via Capacitor) |
 | **Module format** | ESM only — no CommonJS build |
-| **Install size** | About 177 kB packed · 723 kB unpacked, including 134 kB of iOS + Android native source (3.1.5 tarball) |
+| **Install size** | About 187 kB packed · 755 kB unpacked, including 150 kB of iOS + Android native source |
 | **Types** | Bundled `.d.ts` for every entry point |
 | **Status** | Stable · actively maintained |
 
@@ -95,7 +95,7 @@ your dependency tree.
 | Framework binding | optional sub-path imports, no provider required | hand-written hooks per framework |
 | Encryption · TTL · sync · queries | opt-in flags | built and maintained by you |
 | Native iOS/Android | ships as a Capacitor plugin | a separate native module to maintain |
-| Automated test suite | **none** — typecheck, lint and build are the gates | yours to write |
+| Automated tests | a small suite for the failures that lose data; typecheck, lint and build for the rest | yours to write |
 
 **Not the right tool when** — you only need `localStorage` in one web app (use it directly); you need a
 CommonJS build or Node below 24.13 (this package is ESM-only); you need a server-side or multi-user
@@ -116,7 +116,7 @@ integrity feature specifically — its checksums are non-cryptographic, so use t
 - **Opt-in encryption and compression** — AES-GCM via Web Crypto, size-thresholded compression, both off by
   default.
 - **TTL and expiry** — absolute or sliding, with expiry inspection and a cleanup sweep.
-- **Queries and tags** — MongoDB-style conditions over stored values and their tags.
+- **Queries** — MongoDB-style conditions over the fields of stored values. Tags are for `clear({ tags })`.
 - **Cross-tab synchronisation** — subscribe to changes made in other tabs of the same origin.
 - **Recovery features** — integrity checksums, durable writes, mirrored read-repair, portable snapshots and
   scheduled backups.
@@ -131,7 +131,7 @@ integrity feature specifically — its checksums are non-cryptographic, so use t
 |---|---|---|
 | Browsers | ✅ | All seven web adapters: `memory`, `localStorage`, `sessionStorage`, `indexedDB`, `cookies`, `cache`, `url`. |
 | iOS | ✅ | Via Capacitor. Requires `npx cap sync`. Keychain, UserDefaults, SQLite, FileManager. |
-| Android | ✅ | Via Capacitor. Requires `npx cap sync`. EncryptedSharedPreferences, SharedPreferences, SQLite, `java.io.File`. |
+| Android | ✅ | Via Capacitor. Requires `npx cap sync`. Keystore-encrypted store, SharedPreferences, SQLite, `java.io.File`. |
 | Node / SSR | ⚠️ | Imports and runs, but only the `memory` adapter is available — there is no DOM storage. Browser-only adapters report `isAvailable() === false` instead of throwing. |
 | Firebase | ✅ | Optional cloud sync through the `strata-storage/firebase` sub-path. |
 
@@ -155,6 +155,9 @@ integrity feature specifically — its checksums are non-cryptographic, so use t
 yarn add strata-storage
 ```
 
+> **5.x is the maintained line.** 4.x gets no more releases. The
+> [migration guide](https://stratastorage-docs.aoneahsan.com/migration) lists the four changes to check.
+
 Nothing else is needed for web use. Install only the optional peer you actually import:
 
 ```bash
@@ -177,11 +180,11 @@ An optional interactive wizard can scaffold a configuration file for you — see
 <a id="quick-start"></a>
 ## 🚀 Quick Start&nbsp;[#](#quick-start)
 
-The default `storage` instance registers the standard web adapters and initialises lazily on first use, so
-importing the package performs no I/O.
+`strata-storage/default` holds a ready-made instance with the standard web adapters. It starts on first use, so
+importing it performs no I/O.
 
 ```typescript
-import { storage } from 'strata-storage';
+import { storage } from 'strata-storage/default';
 
 await storage.set('user', { id: 123, name: 'Ada Lovelace' });
 const user = await storage.get<{ id: number; name: string }>('user');
@@ -275,8 +278,21 @@ import { registerCapacitorAdapters } from 'strata-storage/capacitor';
 const storage = defineStorage();
 await registerCapacitorAdapters(storage);
 
-await storage.set('token', value, { storage: 'secure' }); // Keychain / EncryptedSharedPreferences
+await storage.set('token', value, { storage: 'secure' }); // iOS Keychain / Android Keystore encryption
 ```
+
+Register before the first read or write. An instance that lists `secure` and cannot use it throws; it does not
+drop to an unencrypted store. If one config also runs in a browser, say so:
+
+```typescript
+defineStorage({
+  defaultStorages: ['secure', 'localStorage'],
+  allowInsecureFallback: 'web', // localStorage in a browser, still refused inside the app
+});
+```
+
+A read that fails rejects with `StorageReadError`. `null` means nothing is stored under that key, so it is safe to
+treat as "signed out"; an error is not.
 
 `PreferencesAdapter`, `SecureAdapter`, `SqliteAdapter` and `FilesystemAdapter` are also exported
 individually when you need per-adapter configuration. Each `SqliteAdapter` binds to one `(database, table)`
@@ -316,6 +332,7 @@ Passed to `defineStorage(config)` or `new Strata(config)`:
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | `defaultStorages` | `StorageType[]` | `['localStorage', 'indexedDB', 'sessionStorage', 'memory']` | Preference order for picking the default adapter, and the fallback order when one is unusable. 🔴 **Not a registration list** — operations with no explicit `storage` (`keys`, `clear`, `size`, `subscribe`) span every *registered* adapter. To leave one out entirely use `adapters: { <name>: false }`. |
+| `allowInsecureFallback` | `boolean \| 'web'` | `false` | Whether an instance that lists `secure` may use an unencrypted store when the encrypted one is missing. `'web'` allows it in browsers only. |
 | `keyPrefix` | `string \| false` | `'strata:'` | Key prefix for `localStorage`/`sessionStorage`. `false` restores pre-3.0 unprefixed keys — take it when anything outside this library reads a physical key directly. |
 | `migrateLegacyKeys` | `boolean` | `true` | Adopt pre-3.0 unprefixed entries on read: never a bulk sweep, never a non-envelope, never overwriting an existing prefixed value. |
 | `adapters` | `object` | `{}` | Per-adapter settings, or `false` to leave that adapter unregistered entirely. `localStorage`/`sessionStorage` take `{ prefix }`; `indexedDB` takes `{ dbName, version }`; `cookies` takes `{ secure, sameSite }`; `cache` takes `{ cacheName }`. Settings apply immediately, so they hold for `setSync`/`getSync` issued before `initialize()` resolves. |
@@ -341,7 +358,7 @@ An index of the main surface. Full signatures and behaviour live on the docs sit
 
 | Export | Signature | Docs |
 |---|---|---|
-| `storage` | the default `Strata` instance | [→](https://stratastorage-docs.aoneahsan.com/quick-start) |
+| `storage` | a ready-made `Strata` instance — `strata-storage/default` | [→](https://stratastorage-docs.aoneahsan.com/quick-start) |
 | `defineStorage` | `(config?: StrataConfig) => Strata` | [→](https://stratastorage-docs.aoneahsan.com/configuration) |
 | `Strata` | `new (config?: StrataConfig)` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
 | `.get` / `.set` | `get<T>(key, opts?) => Promise<T \| null>` · `set<T>(key, value, opts?) => Promise<void>` | [→](https://stratastorage-docs.aoneahsan.com/api/core/strata) |
@@ -357,7 +374,7 @@ An index of the main surface. Full signatures and behaviour live on the docs sit
 | `URLAdapter` and the six web adapters | `new (config?)` | [→](https://stratastorage-docs.aoneahsan.com/api/adapters) |
 | `registerCapacitorAdapters` | `(strata) => Promise<void>` — `strata-storage/capacitor` | [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/capacitor) |
 | `enableFirebaseSync` | `(strata, config) => Promise<void>` — `strata-storage/firebase` | [→](https://stratastorage-docs.aoneahsan.com/guides/platforms/firebase) |
-| Error classes | `StrataError`, `StorageError`, `IntegrityError`, `QuotaExceededError`, `EncryptionError`, `CompressionError`, `SerializationError`, `ValidationError`, `NotSupportedError`, `AdapterNotAvailableError` | [→](https://stratastorage-docs.aoneahsan.com/api/core/errors) |
+| Error classes | `StrataError`, `StorageError`, `StorageReadError`, `IntegrityError`, `QuotaExceededError`, `EncryptionError`, `CompressionError`, `SerializationError`, `ValidationError`, `NotSupportedError`, `AdapterNotAvailableError` | [→](https://stratastorage-docs.aoneahsan.com/api/core/errors) |
 
 <a id="types"></a>
 ## 🧩 Types&nbsp;[#](#types)
@@ -374,7 +391,7 @@ interface StorageOptions {
   storage?: StorageType;      // target a specific adapter
   ttl?: number;               // milliseconds
   sliding?: boolean;          // reset the TTL on each read
-  tags?: string[];            // for query()
+  tags?: string[];            // for clear({ tags })
   encrypt?: boolean;          // per-call override (async only)
   compress?: boolean;         // per-call override (async only)
   verify?: boolean;           // integrity check on read
@@ -383,6 +400,7 @@ interface StorageOptions {
 
 interface StrataConfig {
   defaultStorages?: StorageType[];
+  allowInsecureFallback?: boolean | 'web';
   adapters?: { /* per-adapter settings — see Configuration */ };
   encryption?: EncryptionConfig;
   compression?: CompressionConfig;
@@ -429,7 +447,7 @@ The CLI is optional — everything it produces can be written by hand.
   [→](https://stratastorage-docs.aoneahsan.com/guides/features/compression)
 - **TTL and expiry** — absolute or sliding, with a cleanup sweep.
   [→](https://stratastorage-docs.aoneahsan.com/api/features/ttl)
-- **Queries** — MongoDB-style conditions over values and tags.
+- **Queries** — MongoDB-style conditions over stored values.
   [→](https://stratastorage-docs.aoneahsan.com/guides/features/queries)
 - **Cross-tab sync** — change notifications across tabs of one origin.
   [→](https://stratastorage-docs.aoneahsan.com/guides/features/sync)
@@ -452,7 +470,9 @@ The CLI is optional — everything it produces can be written by hand.
 | `getSync` throws on a value you stored earlier | The value was written encrypted or compressed | Read it with `await storage.get(...)` |
 | `IntegrityError` on read | The stored value no longer matches its checksum | Configure `mirror` for read-repair, or pass `{ ignoreCorruption: true }` to get `null` instead |
 | `No available storage adapters` | Every adapter in `defaultStorages` reported unavailable — common in Node and SSR | Include `'memory'` in `defaultStorages`, or guard the call behind a browser check |
-| Console errors naming keys your app owns, not Strata's | Known open defect — see [Limitations](#limitations) | Set a prefix: `defineStorage({ adapters: { localStorage: { prefix: 'myapp:' } } })` |
+| `Encrypted storage ("secure") was requested, but …` | The native adapters were not registered, or the code is running in a browser | Call `registerCapacitorAdapters(storage)` before the first read, or set `allowInsecureFallback: 'web'` |
+| `StorageReadError` naming a key that is "not on this device" | The app's data was restored from a backup, and Android never backs up the key that encrypted it | `await storage.clear({ storage: 'secure' })`, then have the person sign in again |
+| Console errors naming keys your app owns, not Strata's | A release older than 2.9.0 | Upgrade |
 
 More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troubleshooting) ·
 [FAQ](https://stratastorage-docs.aoneahsan.com/reference/faq).
@@ -463,8 +483,8 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
 - **ESM only.** There is no CommonJS build. `engines.node` is `>=24.13.0`, where Node can `require()` an ESM
   graph; on older Node a `require('strata-storage')` will fail.
 - **A small test suite, by design.** `yarn gates` runs typecheck, lint, build and then Vitest against the
-  built `dist/`: the storage-ownership predicate's 18 cases and the README version row. Everything else is
-  covered by the typecheck, lint and build gates, run locally before every release.
+  built `dist/`: which keys are ours, failed reads, the refusal to store a secret unencrypted, and handles
+  closed by another tab. Everything else is covered by the typecheck, lint and build gates, run locally before every release.
 - **Native behaviour cannot be verified from web or Node.** The iOS and Android adapters depend on your
   Capacitor project's own configuration, so verify them on a real device using the
   [device-verification guide](https://stratastorage-docs.aoneahsan.com/guides/platforms/device-verification).
@@ -489,8 +509,6 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
   key directly — a pre-paint theme script, a logger reading its own level — set
   `defineStorage({ keyPrefix: false })`.** Migration keeps the data reachable through this library; it
   cannot fix a hard-coded reader. See [Changelog](https://github.com/aoneahsan/strata-storage/blob/main/CHANGELOG.md).
-- **Firebase adapter names are not in the `StorageType` union.** `'firestore'` and `'realtime'` are runtime
-  names, so strict TypeScript may need a cast on the options object.
 
 <a id="documentation"></a>
 ## 📚 Documentation&nbsp;[#](#documentation)
@@ -512,7 +530,8 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
 <a id="changelog"></a>
 ## 🔄 Changelog&nbsp;[#](#changelog)
 
-Latest release: **`4.0.1`** — Capacitor 9 maintenance; Android API 26 and iOS 16 remain the native minimums.
+Latest release: **`5.0.0`** — failed reads now throw, `secure` never falls back to an unencrypted store, and
+Android encryption moves to Keystore keys. Values written by 4.x move over as they are read.
 
 Full history: [CHANGELOG.md](https://github.com/aoneahsan/strata-storage/blob/main/CHANGELOG.md).
 

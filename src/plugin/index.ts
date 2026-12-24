@@ -4,6 +4,7 @@
  * This is now optional and only loaded when Capacitor adapters are used
  */
 
+import { registerPlugin } from '@capacitor/core';
 import type {
   StrataStoragePlugin,
   NativeStorageType,
@@ -16,85 +17,21 @@ import type {
   NativeSizeResult,
 } from './definitions';
 import type { StorageValue } from '@/types';
-import { NotSupportedError } from '@/utils/errors';
-import { logger } from '@/utils/logger';
 
-// Mock implementation for when Capacitor is not available
-const mockPlugin: StrataStoragePlugin = {
-  isAvailable: async () => ({ available: false }),
-  get: async () => {
-    throw new NotSupportedError('Native storage', 'web platform without Capacitor', {
-      suggestion:
-        'Use web adapters: localStorage, sessionStorage, indexedDB, cookies, or cache instead',
-    });
-  },
-  set: async () => {
-    throw new NotSupportedError('Native storage', 'web platform without Capacitor', {
-      suggestion:
-        'Use web adapters: localStorage, sessionStorage, indexedDB, cookies, or cache instead',
-    });
-  },
-  remove: async () => {
-    throw new NotSupportedError('Native storage', 'web platform without Capacitor', {
-      suggestion:
-        'Use web adapters: localStorage, sessionStorage, indexedDB, cookies, or cache instead',
-    });
-  },
-  clear: async () => {
-    throw new NotSupportedError('Native storage', 'web platform without Capacitor', {
-      suggestion:
-        'Use web adapters: localStorage, sessionStorage, indexedDB, cookies, or cache instead',
-    });
-  },
-  keys: async () => {
-    throw new NotSupportedError('Native storage', 'web platform without Capacitor', {
-      suggestion:
-        'Use web adapters: localStorage, sessionStorage, indexedDB, cookies, or cache instead',
-    });
-  },
-  size: async () => {
-    throw new NotSupportedError('Native storage', 'web platform without Capacitor', {
-      suggestion:
-        'Use web adapters: localStorage, sessionStorage, indexedDB, cookies, or cache instead',
-    });
-  },
-};
-
-// Create a lazy-loading wrapper that only attempts to load Capacitor when actually used
+/**
+ * Registers the native plugin on first use, through the app's own `@capacitor/core`.
+ *
+ * 🔴 Import `registerPlugin`; never read it from `window.Capacitor`. The native shell
+ * injects that global WITHOUT `registerPlugin`, which only the JS package adds, so an app
+ * that had not loaded the package yet saw every native store as unavailable.
+ */
 class LazyStrataStoragePlugin implements StrataStoragePlugin {
   private plugin?: StrataStoragePlugin;
-  private attempted = false;
 
   private getPlugin(): StrataStoragePlugin {
-    if (this.attempted) {
-      return this.plugin || mockPlugin;
-    }
-
-    this.attempted = true;
-
-    if (typeof window !== 'undefined') {
-      const cap = (
-        window as Window & {
-          Capacitor?: { registerPlugin: (name: string, config: unknown) => StrataStoragePlugin };
-        }
-      ).Capacitor;
-
-      if (cap && cap.registerPlugin) {
-        try {
-          this.plugin = cap.registerPlugin('StrataStorage', {
-            web: () => import('./web').then((m) => new m.StrataStorageWeb()),
-          });
-        } catch (error) {
-          logger.warn('Failed to register StrataStorage plugin:', error);
-          this.plugin = mockPlugin;
-        }
-      } else {
-        this.plugin = mockPlugin;
-      }
-    } else {
-      this.plugin = mockPlugin;
-    }
-
+    this.plugin ??= registerPlugin<StrataStoragePlugin>('StrataStorage', {
+      web: () => import('./web').then((m) => new m.StrataStorageWeb()),
+    });
     return this.plugin;
   }
 

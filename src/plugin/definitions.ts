@@ -119,7 +119,7 @@ export interface StrataStoragePlugin {
 export type NativeStorageType =
   | 'preferences' // iOS: UserDefaults, Android: SharedPreferences
   | 'sqlite' // SQLite database
-  | 'secure' // iOS: Keychain, Android: EncryptedSharedPreferences
+  | 'secure' // iOS: Keychain, Android: encrypted with Keystore keys
   | 'filesystem'; // Direct file system access
 
 /**

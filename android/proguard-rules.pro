@@ -2,7 +2,7 @@
 -keep class com.stratastorage.** { *; }
 -keep class com.strata.storage.** { *; }
 
-# Tink's compile-time annotations are absent from security-crypto's runtime graph.
+# Tink's compile-time annotations are absent from its runtime graph.
 -dontwarn com.google.errorprone.annotations.CanIgnoreReturnValue
 -dontwarn com.google.errorprone.annotations.CheckReturnValue
 -dontwarn com.google.errorprone.annotations.Immutable

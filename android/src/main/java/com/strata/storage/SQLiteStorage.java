@@ -186,9 +186,8 @@ public class SQLiteStorage extends SQLiteOpenHelper {
                 try {
                     return new JSObject(stored);
                 } catch (JSONException parseError) {
-                    // Legacy / corrupted payload: treat as a miss rather than throw.
-                    Log.w("StrataStorage", "Unparseable SQLite value for key " + key);
-                    return null;
+                    // Something is stored; answering "nothing" would invite an overwrite.
+                    throw new IllegalStateException("The stored value is damaged", parseError);
                 }
             }
             return null;
@@ -276,7 +275,7 @@ public class SQLiteStorage extends SQLiteOpenHelper {
      * query condition in JS from a SINGLE round-trip instead of re-fetching
      * each key (eliminates the query() N+1). Expired rows are filtered in SQL;
      * an unparseable legacy payload surfaces as key-only (the TS side then
-     * falls back to {@code get()}, which treats it as a miss).
+     * falls back to {@code get()}, which reports the damage).
      */
     public synchronized List<Map<String, Object>> query(String table) {
         String safeTable = sanitizeTable(table);

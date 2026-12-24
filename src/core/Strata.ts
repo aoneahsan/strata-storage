@@ -26,6 +26,7 @@ import { AdapterRegistry } from './AdapterRegistry';
 import {
   isBrowser,
   isNode,
+  isNativeApp,
   deepMerge,
   isObject,
   isValidKey,
@@ -34,7 +35,13 @@ import {
   getObjectSize,
 } from '@/utils';
 import { logger, setLogLevel, exposeLogLevelControls, type LogLevel } from '@/utils/logger';
-import { StorageError, EncryptionError, IntegrityError, ValidationError } from '@/utils/errors';
+import {
+  StorageError,
+  StorageReadError,
+  EncryptionError,
+  IntegrityError,
+  ValidationError,
+} from '@/utils/errors';
 import { computeChecksum, verifyChecksum } from '@/features/integrity';
 // Encryption, compression and sync are loaded in initialize() only when the config turns them on, so a store
 // that leaves them off does not carry their code in the consumer's bundle.
@@ -68,9 +75,13 @@ export class Strata {
   private _readyPromise?: Promise<void>;
   private _autoBackupTimer?: ReturnType<typeof setInterval>;
   private _ttlCleanupTimer?: ReturnType<typeof setInterval>;
+  /** The caller named its stores, so a skipped one is worth a warning. */
+  private readonly hasExplicitStorages: boolean;
+  private readonly warnedStorages = new Set<StorageType>();
 
   constructor(config: StrataConfig = {}) {
     this.config = this.normalizeConfig(config);
+    this.hasExplicitStorages = Boolean(config.defaultStorage || config.defaultStorages?.length);
     if (this.config.debug?.enabled) {
       setLogLevel(VERBOSITY_TO_LEVEL[this.config.debug.verbosity ?? 'normal']);
       exposeLogLevelControls();
@@ -881,6 +892,7 @@ export class Strata {
       for (const name of names) {
         const adapter = this.adapters.get(name) ?? this.registry.get(name);
         if (adapter) return adapter;
+        if (name === 'secure' && names.length > 1) this.assertSecureFallbackAllowed();
       }
       throw new StorageError(`No adapter registered for storage type(s): ${names.join(', ')}`);
     }
@@ -899,6 +911,9 @@ export class Strata {
     for (const name of preferred) {
       const adapter = this.adapters.get(name) ?? this.registry.get(name);
       if (adapter && Strata.isUsableSync(adapter)) return adapter;
+      if (name === 'secure') {
+        this.assertSecureFallbackAllowed('it has no synchronous API (use the async methods)');
+      }
     }
 
     for (const adapter of this.registry.getAll().values()) {
@@ -1783,14 +1798,54 @@ export class Strata {
     }
   }
 
+  /**
+   * 🔴 `secure` is a promise, not a preference. Passing over it for the next name
+   * in the list would put a value the caller asked to encrypt into a readable
+   * store, with nothing to show for it. Refuse unless the config allows it.
+   */
+  private assertSecureFallbackAllowed(problem?: string): void {
+    const policy = this.config.allowInsecureFallback;
+    if (policy === true || (policy === 'web' && !isNativeApp())) return;
+    const reason =
+      problem ??
+      (this.registry.get('secure')
+        ? 'this device reports it as unavailable'
+        : "no adapter is registered for it (call registerCapacitorAdapters() from 'strata-storage/capacitor' first)");
+    throw new StorageError(
+      `Encrypted storage ("secure") was requested, but ${reason}. Refusing to use an unencrypted ` +
+        `store instead. Set allowInsecureFallback to 'web' (browsers only) or true to permit that.`,
+    );
+  }
+
+  /** Say once, per name, that a requested store was skipped because nothing registered it. */
+  private warnUnregistered(preferred: StorageType[], used: StorageType): void {
+    if (!this.hasExplicitStorages) return;
+    for (const name of preferred.slice(0, preferred.indexOf(used))) {
+      const optedOut =
+        this.config.adapters?.[name as keyof NonNullable<StrataConfig['adapters']>] === false;
+      if (optedOut || this.registry.get(name) || this.warnedStorages.has(name)) continue;
+      this.warnedStorages.add(name);
+      const fix = ['preferences', 'sqlite', 'secure', 'filesystem'].includes(name)
+        ? "call registerCapacitorAdapters(storage) from 'strata-storage/capacitor'"
+        : 'register its adapter with registerAdapter()';
+      logger.warn(
+        `Storage "${name}" has no registered adapter; using "${used}" instead. To use it, ${fix}.`,
+      );
+    }
+  }
+
   private selectDefaultAdapter(): void {
+    // Cleared first: a selection that throws must not leave an earlier pick in use.
+    this.defaultAdapter = undefined;
     const preferred = this.config.defaultStorages ?? this.getDefaultStorages();
     for (const name of preferred) {
       const adapter = this.adapters.get(name);
       if (adapter) {
+        this.warnUnregistered(preferred, name);
         this.defaultAdapter = adapter;
         return;
       }
+      if (name === 'secure') this.assertSecureFallbackAllowed();
     }
 
     // Fall back to any initialized adapter so a misconfigured preference list
@@ -1815,7 +1870,12 @@ export class Strata {
       try {
         await this.ttlManager.cleanup(
           () => adapter.keys(),
-          (key) => adapter.get(key),
+          // An unreadable entry has an unknown expiry: leave it, and finish the sweep.
+          (key) =>
+            adapter.get(key).catch((error: unknown) => {
+              if (error instanceof StorageReadError) return null;
+              throw error;
+            }),
           (key) => adapter.remove(key),
         );
       } catch (error) {
@@ -1992,10 +2052,15 @@ export class Strata {
     for (const s of storages) {
       const adapter = this.adapters.get(s);
       if (adapter) return adapter;
+      // A list that puts `secure` first is held to the same rule as the default;
+      // a registered store still gets its chance to start below.
+      if (s === 'secure') break;
     }
 
-    // Try to load adapter if not already loaded
+    // Not started yet: walk the list again in order, starting what is registered.
     for (const s of storages) {
+      const started = this.adapters.get(s);
+      if (started) return started;
       const adapter = this.registry.get(s);
       if (adapter && (await adapter.isAvailable())) {
         // Pass the adapter's configured options — initializing bare here dropped
@@ -2004,6 +2069,7 @@ export class Strata {
         this.adapters.set(s, adapter);
         return adapter;
       }
+      if (s === 'secure' && storages.length > 1) this.assertSecureFallbackAllowed();
     }
 
     throw new StorageError(`No available adapter found for storage types: ${storages.join(', ')}`);

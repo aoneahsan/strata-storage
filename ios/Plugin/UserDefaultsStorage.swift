@@ -10,7 +10,7 @@ import Foundation
     /// unrelated app/SDK settings in the shared domain.
     private let keyPrefix = "strata_storage::"
 
-    @objc public init(suiteName: String? = nil) {
+    public init(suiteName: String? = nil) {
         self.suiteName = suiteName
         if let suiteName = suiteName, let customDefaults = UserDefaults(suiteName: suiteName) {
             self.userDefaults = customDefaults
@@ -29,21 +29,21 @@ import Foundation
         return userDefaults.dictionaryRepresentation().keys.filter { $0.hasPrefix(keyPrefix) }
     }
 
-    @objc public func set(key: String, value: Any) -> Bool {
+    public func set(key: String, value: Any) -> Bool {
         userDefaults.set(value, forKey: physicalKey(key))
         return userDefaults.synchronize()
     }
 
-    @objc public func get(key: String) -> Any? {
+    public func get(key: String) -> Any? {
         return userDefaults.object(forKey: physicalKey(key))
     }
 
-    @objc public func remove(key: String) -> Bool {
+    public func remove(key: String) -> Bool {
         userDefaults.removeObject(forKey: physicalKey(key))
         return userDefaults.synchronize()
     }
 
-    @objc public func clear(prefix: String? = nil) -> Bool {
+    public func clear(prefix: String? = nil) -> Bool {
         // Only ever remove Strata-owned keys (optionally narrowed by `prefix`);
         // never wipe the whole UserDefaults domain.
         let targetPrefix = keyPrefix + (prefix ?? "")
@@ -53,7 +53,7 @@ import Foundation
         return userDefaults.synchronize()
     }
 
-    @objc public func keys(pattern: String? = nil) -> [String] {
+    public func keys(pattern: String? = nil) -> [String] {
         // Present logical (un-prefixed) keys to callers.
         let logical = ownedPhysicalKeys().map { String($0.dropFirst(keyPrefix.count)) }
 
@@ -66,11 +66,11 @@ import Foundation
         }
     }
 
-    @objc public func has(key: String) -> Bool {
+    public func has(key: String) -> Bool {
         return userDefaults.object(forKey: physicalKey(key)) != nil
     }
 
-    @objc public func size() -> (total: Int, count: Int) {
+    public func size() -> (total: Int, count: Int) {
         let all = userDefaults.dictionaryRepresentation()
         var totalSize = 0
         var count = 0

@@ -42,6 +42,18 @@ export function isCapacitor(): boolean {
 }
 
 /**
+ * Whether this is an installed iOS or Android app. A web build that merely bundles
+ * `@capacitor/core` has the `Capacitor` global too, so `isCapacitor()` cannot tell.
+ */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const { Capacitor } = window as Window & {
+    Capacitor?: { isNativePlatform?: () => boolean };
+  };
+  return Capacitor?.isNativePlatform?.() ?? false;
+}
+
+/**
  * Deep clone an object (no dependencies!)
  */
 export function deepClone<T>(obj: T): T {

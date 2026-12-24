@@ -14,7 +14,12 @@ import type {
   Transaction,
 } from '@/types';
 import { createDeferred, getObjectSize } from '@/utils';
-import { StorageError, QuotaExceededError, TransactionError } from '@/utils/errors';
+import {
+  StorageError,
+  QuotaExceededError,
+  TransactionError,
+  StorageReadError,
+} from '@/utils/errors';
 import { logger } from '@/utils/logger';
 
 /**
@@ -86,8 +91,20 @@ export class IndexedDBAdapter extends BaseAdapter {
     request.onerror = () => reject(new StorageError(`Failed to open IndexedDB: ${request.error}`));
 
     request.onsuccess = () => {
-      this.db = request.result;
-      resolve(request.result);
+      const db = request.result;
+      const forget = () => {
+        if (this.db === db) this.db = undefined;
+      };
+      // Another tab is deleting or upgrading this database: let go, so it is not
+      // blocked, and open a fresh connection on the next operation.
+      db.onversionchange = () => {
+        db.close();
+        forget();
+      };
+      // The browser closed the connection itself (site data cleared, storage pressure).
+      db.onclose = forget;
+      this.db = db;
+      resolve(db);
     };
 
     request.onupgradeneeded = (event) => {
@@ -109,13 +126,30 @@ export class IndexedDBAdapter extends BaseAdapter {
   }
 
   /**
+   * Start a transaction on a live connection. A connection closed behind our back
+   * throws InvalidStateError; it is dropped and reopened once, so a tab left open
+   * recovers without a reload.
+   */
+  private async beginTransaction(mode: IDBTransactionMode): Promise<IDBTransaction> {
+    const db = await this.openDatabase();
+    try {
+      return db.transaction([this.storeName], mode);
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name !== 'InvalidStateError') throw error;
+      if (this.db === db) this.db = undefined;
+      return (await this.openDatabase()).transaction([this.storeName], mode);
+    }
+  }
+
+  /**
    * Get a value from IndexedDB
    */
   async get<T = unknown>(key: string): Promise<StorageValue<T> | null> {
-    const db = await this.openDatabase();
     const { promise, resolve, reject } = createDeferred<StorageValue<T> | null>();
 
-    const transaction = db.transaction([this.storeName], 'readonly');
+    const transaction = await this.beginTransaction('readonly').catch((error: unknown) => {
+      throw new StorageReadError(key, this.name, error);
+    });
     const store = transaction.objectStore(this.storeName);
     const request = store.get(key);
 
@@ -139,7 +173,7 @@ export class IndexedDBAdapter extends BaseAdapter {
       }
     };
 
-    request.onerror = () => reject(new StorageError(`Failed to get key ${key}: ${request.error}`));
+    request.onerror = () => reject(new StorageReadError(key, this.name, request.error));
 
     return promise;
   }
@@ -148,11 +182,10 @@ export class IndexedDBAdapter extends BaseAdapter {
    * Set a value in IndexedDB
    */
   async set<T = unknown>(key: string, value: StorageValue<T>): Promise<void> {
-    const db = await this.openDatabase();
-    const oldValue = await this.get(key);
+    const oldValue = await this.readPrevious(key);
     const { promise, resolve, reject } = createDeferred<void>();
 
-    const transaction = db.transaction([this.storeName], 'readwrite');
+    const transaction = await this.beginTransaction('readwrite');
     const store = transaction.objectStore(this.storeName);
 
     // Add key to the value for IndexedDB storage
@@ -181,15 +214,14 @@ export class IndexedDBAdapter extends BaseAdapter {
    * Remove a value from IndexedDB
    */
   async remove(key: string): Promise<void> {
-    const db = await this.openDatabase();
     // Only read the old value when a listener needs it. get() on an expired key
     // fire-and-forgets remove(), so an unconditional read here spawns redundant
     // remove→get cycles; gating also drops the read for this observable:false
     // adapter.
-    const oldValue = this.hasChangeListeners() ? await this.get(key) : null;
+    const oldValue = await this.readPrevious(key);
     const { promise, resolve, reject } = createDeferred<void>();
 
-    const transaction = db.transaction([this.storeName], 'readwrite');
+    const transaction = await this.beginTransaction('readwrite');
     const store = transaction.objectStore(this.storeName);
     const request = store.delete(key);
 
@@ -212,10 +244,9 @@ export class IndexedDBAdapter extends BaseAdapter {
   async clear(options?: ClearOptions): Promise<void> {
     if (!options || (!options.pattern && !options.tags && !options.expiredOnly)) {
       // Clear everything
-      const db = await this.openDatabase();
       const { promise, resolve, reject } = createDeferred<void>();
 
-      const transaction = db.transaction([this.storeName], 'readwrite');
+      const transaction = await this.beginTransaction('readwrite');
       const store = transaction.objectStore(this.storeName);
       const request = store.clear();
 
@@ -237,26 +268,22 @@ export class IndexedDBAdapter extends BaseAdapter {
    * Get all keys
    */
   async keys(pattern?: string | RegExp): Promise<string[]> {
-    const db = await this.openDatabase();
     const { promise, resolve, reject } = createDeferred<string[]>();
 
-    const transaction = db.transaction([this.storeName], 'readonly');
+    const transaction = await this.beginTransaction('readonly');
     const store = transaction.objectStore(this.storeName);
     const request = store.getAllKeys();
 
     request.onsuccess = async () => {
-      const allKeys = request.result as string[];
-
-      // Filter expired keys
-      const validKeys: string[] = [];
-      for (const key of allKeys) {
-        const value = await this.get(key);
-        if (value) {
-          validKeys.push(key);
+      try {
+        const validKeys: string[] = [];
+        for (const key of request.result as string[]) {
+          if (await this.isListable(key)) validKeys.push(key);
         }
+        resolve(this.filterKeys(validKeys, pattern));
+      } catch (error) {
+        reject(error);
       }
-
-      resolve(this.filterKeys(validKeys, pattern));
     };
 
     request.onerror = () => reject(new StorageError(`Failed to get keys: ${request.error}`));
@@ -268,10 +295,9 @@ export class IndexedDBAdapter extends BaseAdapter {
    * Query IndexedDB with conditions
    */
   async query<T = unknown>(condition: QueryCondition): Promise<Array<{ key: string; value: T }>> {
-    const db = await this.openDatabase();
     const { promise, resolve, reject } = createDeferred<Array<{ key: string; value: T }>>();
 
-    const transaction = db.transaction([this.storeName], 'readonly');
+    const transaction = await this.beginTransaction('readonly');
     const store = transaction.objectStore(this.storeName);
     const results: Array<{ key: string; value: T }> = [];
 
@@ -314,10 +340,9 @@ export class IndexedDBAdapter extends BaseAdapter {
    * Get storage size
    */
   async size(detailed?: boolean): Promise<SizeInfo> {
-    const db = await this.openDatabase();
     const { promise, resolve, reject } = createDeferred<SizeInfo>();
 
-    const transaction = db.transaction([this.storeName], 'readonly');
+    const transaction = await this.beginTransaction('readonly');
     const store = transaction.objectStore(this.storeName);
 
     let total = 0;
@@ -380,8 +405,7 @@ export class IndexedDBAdapter extends BaseAdapter {
    * `TransactionInactiveError`. For most multi-write needs prefer `setMany()`.
    */
   async transaction(): Promise<Transaction> {
-    const db = await this.openDatabase();
-    const txn = db.transaction([this.storeName], 'readwrite');
+    const txn = await this.beginTransaction('readwrite');
     const store = txn.objectStore(this.storeName);
 
     return new IndexedDBTransaction(store, txn);

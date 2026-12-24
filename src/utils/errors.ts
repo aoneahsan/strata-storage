@@ -158,6 +158,30 @@ export class StorageError extends StrataError {
 }
 
 /**
+ * Error thrown when a stored value could not be read back.
+ *
+ * `get()` answers `null` only when nothing is stored under the key. A backend
+ * that fails (a locked key store, a damaged entry, a blocked storage area)
+ * rejects with this error, so "not there" and "could not look" stay apart.
+ */
+export class StorageReadError extends StorageError {
+  override readonly code: string = 'STORAGE_READ_FAILED';
+
+  constructor(key: string, storage: string, cause?: unknown) {
+    super(`Failed to read key "${key}" from ${storage}: ${describeCause(cause)}`, {
+      key,
+      storage,
+      cause,
+    });
+    this.name = 'StorageReadError';
+  }
+}
+
+function describeCause(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause ?? 'unknown error');
+}
+
+/**
  * Error thrown when a key is not found
  */
 export class NotFoundError extends StrataError {

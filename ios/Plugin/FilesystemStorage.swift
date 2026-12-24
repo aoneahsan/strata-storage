@@ -40,7 +40,7 @@ import os.log
         return set
     }()
 
-    @objc public override init() {
+    public override init() {
         let base = (try? FileManager.default.url(
             for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )) ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -63,7 +63,7 @@ import os.log
         }
     }
 
-    @objc public func isAvailable() -> Bool {
+    public func isAvailable() -> Bool {
         ensureDirectory()
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory) && isDirectory.boolValue
@@ -89,7 +89,7 @@ import os.log
      * Persist the full `StorageValue` wrapper for `key`. The wrapper is
      * JSON-encoded and written atomically (temp file + replace).
      */
-    @objc public func set(key: String, wrapper: [String: Any]) throws -> Bool {
+    public func set(key: String, wrapper: [String: Any]) throws -> Bool {
         lock.lock()
         defer { lock.unlock() }
         ensureDirectory()
@@ -116,23 +116,26 @@ import os.log
     }
 
     /**
-     * Read the wrapper object for `key`. Missing file OR bytes that are not a
-     * JSON object → nil (treated as a miss; never throws on corrupt data).
+     * Read the wrapper object for `key`. A missing file is nil; a file that
+     * cannot be read, or does not hold a JSON object, throws.
      */
-    @objc public func get(key: String) -> [String: Any]? {
+    public func get(key: String) throws -> [String: Any]? {
         lock.lock()
         defer { lock.unlock() }
         let url = fileURL(forKey: key)
-        guard let data = try? Data(contentsOf: url) else {
-            return nil
-        }
-        guard let wrapper = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] else {
-            return nil
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let data = try Data(contentsOf: url)
+        guard let wrapper = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] else {
+            throw NSError(
+                domain: "StrataStorage.FilesystemStorage",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "The stored value is damaged"]
+            )
         }
         return wrapper
     }
 
-    @objc public func remove(key: String) -> Bool {
+    public func remove(key: String) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         let url = fileURL(forKey: key)
@@ -150,7 +153,7 @@ import os.log
 
     /// Clears stored entries. When `prefix` is set, only keys starting with it
     /// are removed; otherwise the whole storage directory contents are removed.
-    @objc public func clear(prefix: String? = nil) -> Bool {
+    public func clear(prefix: String? = nil) -> Bool {
         lock.lock()
         defer { lock.unlock() }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
@@ -178,7 +181,7 @@ import os.log
     /// Lists stored keys, decoding file names back to their original keys.
     /// When `pattern` is set, applies the same prefix/contains matching the
     /// other backends use.
-    @objc public func keys(pattern: String? = nil) -> [String] {
+    public func keys(pattern: String? = nil) -> [String] {
         lock.lock()
         defer { lock.unlock() }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
@@ -200,7 +203,7 @@ import os.log
      * serialized `metadata` segment per file (0 when absent or unparseable);
      * `total` = `keys` + `values`.
      */
-    @objc public func size() -> [String: Int] {
+    public func size() -> [String: Int] {
         lock.lock()
         defer { lock.unlock() }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []

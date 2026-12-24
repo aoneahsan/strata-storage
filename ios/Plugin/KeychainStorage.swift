@@ -19,7 +19,7 @@ import Security
     private let accessGroup: String?
     private let defaultAccessible: CFString
 
-    @objc public init(service: String? = nil, accessGroup: String? = nil) {
+    public init(service: String? = nil, accessGroup: String? = nil) {
         self.service = service ?? Bundle.main.bundleIdentifier ?? "StrataStorage"
         self.accessGroup = accessGroup
         // After-first-unlock + this-device-only is a safe, widely-recommended
@@ -64,7 +64,7 @@ import Security
         )
     }
 
-    @objc public func set(key: String, value: Any, accessible: String? = nil) throws -> Bool {
+    public func set(key: String, value: Any, accessible: String? = nil) throws -> Bool {
         let data: Data
 
         if let dataValue = value as? Data {
@@ -92,12 +92,7 @@ import Security
         return true
     }
 
-    // Convenience overload kept for existing Objective-C callers.
-    @objc public func set(key: String, value: Any) throws -> Bool {
-        return try set(key: key, value: value, accessible: nil)
-    }
-
-    @objc public func get(key: String) throws -> Any? {
+    public func get(key: String) throws -> Any? {
         var query = createQuery(key: key)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -121,7 +116,7 @@ import Security
         }
     }
 
-    @objc public func remove(key: String) throws -> Bool {
+    public func remove(key: String) throws -> Bool {
         let query = createQuery(key: key)
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
@@ -130,7 +125,7 @@ import Security
         return true
     }
 
-    @objc public func clear(prefix: String? = nil) throws -> Bool {
+    public func clear(prefix: String? = nil) throws -> Bool {
         if let prefix = prefix {
             // Clear only keys with the given prefix
             let keysToRemove = try keys(pattern: prefix)
@@ -155,7 +150,7 @@ import Security
         }
     }
 
-    @objc public func keys(pattern: String? = nil) throws -> [String] {
+    public func keys(pattern: String? = nil) throws -> [String] {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -211,7 +206,7 @@ import Security
         return query
     }
 
-    @objc public func size() throws -> (total: Int, count: Int) {
+    public func size() throws -> (total: Int, count: Int) {
         let allKeys = try keys()
         var totalSize = 0
 

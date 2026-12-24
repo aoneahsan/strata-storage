@@ -1,6 +1,6 @@
 # AI Integration Guide - strata-storage
 
-Quick reference for development agents integrating `strata-storage` into web and mobile projects. Current version: **4.0.1**.
+Quick reference for development agents integrating `strata-storage` into web and mobile projects. Current version: **5.0.0**.
 
 ## Installation
 
@@ -53,7 +53,7 @@ Layer features on top regardless of backend: `encrypt`, `compress`, `ttl`,
 ### Default instance (simplest)
 
 ```typescript
-import { storage } from 'strata-storage';
+import { storage } from 'strata-storage/default';
 
 await storage.set('user', { id: 1, name: 'John' });
 const user = await storage.get<{ id: number; name: string }>('user');
@@ -289,6 +289,8 @@ await registerCapacitorAdapters(storage);
 // storage.registerAdapter(new FilesystemAdapter()); // 2.6.0 — file-per-key, atomic writes
 
 await storage.set('secret', token, { storage: 'secure' });
+// get() rejects with StorageReadError when a read fails; null means nothing is stored.
+// Listing 'secure' without its adapter throws. allowInsecureFallback: 'web' permits browsers only.
 ```
 
 **SQLite multi-store** (2.6.0): each `new SqliteAdapter({ database, table })` is an isolated store — distinct `(database, table)` pairs map to distinct physical `.db` files / tables natively and cannot collide. **Filesystem** (2.6.0): one JSON file per key under the app's documents/files directory; `isAvailable()` now returns `true` on iOS and Android.

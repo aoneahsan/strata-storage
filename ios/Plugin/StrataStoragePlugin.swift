@@ -109,9 +109,9 @@ public class StrataStoragePlugin: CAPPlugin {
                 value = try keychainStorage.get(key: key)
             case "sqlite":
                 guard let store = validatedSqliteStore(for: call), let table = validatedTable(call) else { return }
-                value = store.get(table: table, key: key)
+                value = try store.get(table: table, key: key)
             case "filesystem":
-                value = filesystemStorage.get(key: key)
+                value = try filesystemStorage.get(key: key)
             case "preferences":
                 fallthrough
             default:
@@ -122,7 +122,7 @@ public class StrataStoragePlugin: CAPPlugin {
                 "value": value ?? NSNull()
             ])
         } catch {
-            call.reject("Failed to get value", nil, error)
+            call.reject("Failed to get value: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -181,7 +181,7 @@ public class StrataStoragePlugin: CAPPlugin {
 
             call.resolve()
         } catch {
-            call.reject("Failed to set value", nil, error)
+            call.reject("Failed to set value: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -213,7 +213,7 @@ public class StrataStoragePlugin: CAPPlugin {
 
             call.resolve()
         } catch {
-            call.reject("Failed to remove value", nil, error)
+            call.reject("Failed to remove value: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -244,7 +244,7 @@ public class StrataStoragePlugin: CAPPlugin {
 
             call.resolve()
         } catch {
-            call.reject("Failed to clear storage", nil, error)
+            call.reject("Failed to clear storage: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -276,7 +276,7 @@ public class StrataStoragePlugin: CAPPlugin {
                 "keys": keys
             ])
         } catch {
-            call.reject("Failed to get keys", nil, error)
+            call.reject("Failed to get keys: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -322,7 +322,7 @@ public class StrataStoragePlugin: CAPPlugin {
             }
             call.resolve(result)
         } catch {
-            call.reject("Failed to get size", nil, error)
+            call.reject("Failed to get size: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -431,7 +431,7 @@ public class StrataStoragePlugin: CAPPlugin {
                 call.resolve(["value": NSNull()])
             }
         } catch {
-            call.reject("Failed to read keychain item", nil, error)
+            call.reject("Failed to read keychain item: \(error.localizedDescription)", nil, error)
         }
     }
 
@@ -458,7 +458,7 @@ public class StrataStoragePlugin: CAPPlugin {
             _ = try store.set(key: key, value: value, accessible: accessible)
             call.resolve()
         } catch {
-            call.reject("Failed to write keychain item", nil, error)
+            call.reject("Failed to write keychain item: \(error.localizedDescription)", nil, error)
         }
     }
 }

@@ -30,6 +30,7 @@ export type { Migration } from './features/migration';
 export {
   StrataError,
   StorageError,
+  StorageReadError,
   IntegrityError,
   QuotaExceededError,
   EncryptionError,
@@ -86,7 +87,6 @@ export {
   throttle,
 } from './utils';
 
-// Create and export a default storage instance that works immediately
 import { Strata } from './core/Strata';
 import { LocalStorageAdapter } from './adapters/web/LocalStorageAdapter';
 import { SessionStorageAdapter } from './adapters/web/SessionStorageAdapter';
@@ -148,26 +148,3 @@ export function registerWebAdapters(strata: Strata, config?: StrataConfig): Stra
 export function defineStorage(config?: StrataConfig): Strata {
   return registerWebAdapters(new Strata(config), config);
 }
-
-// Default singleton — created via the same factory so behavior is identical.
-// It initializes lazily on first use, so importing the package has no I/O cost.
-// Persistent backends are preferred first so default writes survive a reload;
-// volatile `memory` is the last-resort fallback (e.g. SSR / no web storage).
-const storage = defineStorage({
-  defaultStorages: ['localStorage', 'indexedDB', 'sessionStorage', 'memory'],
-});
-
-/**
- * Force initialization of the default `storage` singleton and await readiness.
- * Optional — every operation auto-awaits readiness — but handy when you want
- * adapters ready before a burst of calls. Idempotent.
- */
-async function ensureInitialized(): Promise<void> {
-  await storage.initialize();
-}
-
-// Export the ready-to-use storage instance
-export { storage, ensureInitialized };
-
-// Default export for convenience
-export default storage;

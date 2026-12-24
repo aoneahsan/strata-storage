@@ -29,7 +29,7 @@ export class StrataStorageWeb implements StrataStoragePlugin {
     if (this.initialized) return;
 
     this.adapters.set('preferences', new LocalStorageAdapter('strata_prefs_'));
-    this.adapters.set('secure', new IndexedDBAdapter('strata-secure'));
+    // No 'secure' here: a browser has no key store, and an unencrypted stand-in would lie.
     this.adapters.set('sqlite', new IndexedDBAdapter('strata-db'));
     this.adapters.set('filesystem', new CacheAdapter('strata-files'));
 

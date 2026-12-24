@@ -1,6 +1,8 @@
 # Strata Storage — package guide
 
-**Last Updated:** 2026-12-03
+**Last Updated:** 2026-12-24
+
+**One maintained major: 5.x.** 4.x closed on 2026-12-24; every fix goes into 5.x only.
 
 | Context | Value |
 |---|---|
@@ -43,7 +45,7 @@ filesystem) — with optional React, Vue, Angular, Capacitor, and Firebase bindi
 
 ## Project shape
 
-- `src/` — the library. Six public entry points kept in sync: main, `capacitor`,
+- `src/` — the library. Seven public entry points kept in sync: main, `default`, `capacitor`,
   `firebase`, `react`, `vue`, `angular`.
 - `src/adapters/` — storage backends; every adapter implements `BaseAdapter`.
 - `src/features/` — encryption, compression, TTL, query, sync, migration, recovery.
@@ -60,7 +62,7 @@ filesystem) — with optional React, Vue, Angular, Capacitor, and Firebase bindi
 - **Zero runtime dependencies in the core.** React/Vue/Angular/Capacitor/Firebase
   are *optional* peers — never add a hard `dependencies` entry.
 - **No install scripts and no `scripts/` folder.** The build is `tsc` + `tsc-alias` + an inline step.
-- **Don't break the public API.** All six entry points stay in sync; adapters must
+- **Don't break the public API.** All seven entry points stay in sync; adapters must
   implement the `BaseAdapter` contract.
 - **Sensitive data uses secure adapters** (Keychain/Keystore) — never store
   credentials in plain text.
@@ -75,8 +77,8 @@ Development uses Node 26.14.0 LTS (`.nvmrc`) and Yarn 4.19.0; consumers need Nod
 yarn install
 yarn typecheck   # TypeScript strict
 yarn lint        # ESLint (check only)
-yarn build       # tsc + tsc-alias ESM build → dist/ (all six entry points)
-yarn test        # Vitest over dist/ (ownership predicate, README version row)
+yarn build       # tsc + tsc-alias ESM build → dist/ (all seven entry points)
+yarn test        # Vitest over dist/ (ownership, failed reads, secure fallback, closed handles, README version)
 yarn gates       # all four, in that order
 ```
 

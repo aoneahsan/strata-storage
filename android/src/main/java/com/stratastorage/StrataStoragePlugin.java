@@ -54,7 +54,7 @@ public class StrataStoragePlugin extends Plugin {
         try {
             encryptedStorage = new EncryptedStorage(getContext());
         } catch (Exception e) {
-            // Secure storage may be unavailable on some devices/keystores —
+            // Opening the store touches no key, so this is a broken data directory;
             // keep the rest of the plugin functional.
             Log.e("StrataStorage", "Failed to initialize encrypted storage", e);
         }
@@ -194,7 +194,7 @@ public class StrataStoragePlugin extends Plugin {
                 }
             }
         } catch (Exception e) {
-            call.reject("Failed to get value", e);
+            call.reject("Failed to get value: " + e.getMessage(), e);
         }
     }
 
@@ -259,7 +259,8 @@ public class StrataStoragePlugin extends Plugin {
                         call.reject("Encrypted storage not available");
                         return;
                     }
-                    ok = encryptedStorage.set(key, call.getData().opt("value"));
+                    encryptedStorage.set(key, call.getData().opt("value"));
+                    ok = true;
                     break;
                 case "sqlite": {
                     SQLiteStorage store = getSqliteStore(call.getString("database", DEFAULT_DATABASE));
@@ -304,7 +305,7 @@ public class StrataStoragePlugin extends Plugin {
             }
             call.resolve();
         } catch (Exception e) {
-            call.reject("Failed to set value", e);
+            call.reject("Failed to set value: " + e.getMessage(), e);
         }
     }
 
@@ -358,7 +359,7 @@ public class StrataStoragePlugin extends Plugin {
 
             call.resolve();
         } catch (Exception e) {
-            call.reject("Failed to remove value", e);
+            call.reject("Failed to remove value: " + e.getMessage(), e);
         }
     }
 
@@ -411,7 +412,7 @@ public class StrataStoragePlugin extends Plugin {
 
             call.resolve();
         } catch (Exception e) {
-            call.reject("Failed to clear storage", e);
+            call.reject("Failed to clear storage: " + e.getMessage(), e);
         }
     }
 
@@ -464,7 +465,7 @@ public class StrataStoragePlugin extends Plugin {
             result.put("keys", new JSONArray(keys));
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("Failed to get keys", e);
+            call.reject("Failed to get keys: " + e.getMessage(), e);
         }
     }
 
@@ -528,7 +529,7 @@ public class StrataStoragePlugin extends Plugin {
 
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("Failed to get size", e);
+            call.reject("Failed to get size: " + e.getMessage(), e);
         }
     }
 
@@ -584,7 +585,7 @@ public class StrataStoragePlugin extends Plugin {
             result.put("results", results);
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("Failed to query SQLite", e);
+            call.reject("Failed to query SQLite: " + e.getMessage(), e);
         }
     }
 
@@ -611,7 +612,7 @@ public class StrataStoragePlugin extends Plugin {
             result.put("removed", removed);
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("Failed to clean up expired SQLite rows", e);
+            call.reject("Failed to clean up expired SQLite rows: " + e.getMessage(), e);
         }
     }
 
@@ -638,7 +639,7 @@ public class StrataStoragePlugin extends Plugin {
             result.put("value", store.get(key));
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("Failed to read encrypted preference", e);
+            call.reject("Failed to read encrypted preference: " + e.getMessage(), e);
         }
     }
 
@@ -662,13 +663,10 @@ public class StrataStoragePlugin extends Plugin {
                 call.reject("Encrypted storage not available");
                 return;
             }
-            if (!store.set(key, value)) {
-                call.reject("Failed to persist encrypted preference");
-                return;
-            }
+            store.set(key, value);
             call.resolve();
         } catch (Exception e) {
-            call.reject("Failed to write encrypted preference", e);
+            call.reject("Failed to write encrypted preference: " + e.getMessage(), e);
         }
     }
 

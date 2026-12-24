@@ -14,7 +14,12 @@ import type {
   UnsubscribeFunction,
 } from '@/types';
 import { serialize, getObjectSize } from '@/utils';
-import { QuotaExceededError, SerializationError, StorageError } from '@/utils/errors';
+import {
+  QuotaExceededError,
+  SerializationError,
+  StorageError,
+  StorageReadError,
+} from '@/utils/errors';
 import { logger } from '@/utils/logger';
 
 /**
@@ -254,8 +259,7 @@ export class LocalStorageAdapter extends BaseAdapter {
       // A genuine storage-access fault — the area is blocked (private mode, a
       // cookie policy, a SecurityError on an opaque origin). This one IS ours to
       // report: the read we were asked for did not happen.
-      logger.error(`Failed to read key ${key} from ${this.name}:`, error);
-      return null;
+      throw new StorageReadError(key, this.name, error);
     }
 
     // A value that is not our envelope belongs to somebody else sharing this
@@ -284,7 +288,13 @@ export class LocalStorageAdapter extends BaseAdapter {
    */
   setSync<T = unknown>(key: string, value: StorageValue<T>): void {
     const fullKey = this.prefix + key;
-    const oldValue = this.getSync(key);
+    // Only for the change event; an unreadable old value never blocks a write.
+    let oldValue: StorageValue | null = null;
+    try {
+      oldValue = this.getSync(key);
+    } catch (error) {
+      logger.debug(`${this.name}: previous value of "${key}" is unreadable.`, error);
+    }
 
     try {
       const serialized = serialize(value);
