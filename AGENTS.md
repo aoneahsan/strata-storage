@@ -1,19 +1,19 @@
 # Strata Storage — package guide
 
-**Last Updated:** 2026-12-24
+**Last Updated:** 2026-12-25
 
 **One maintained major: 5.x.** 4.x closed on 2026-12-24; every fix goes into 5.x only.
 
 | Context | Value |
 |---|---|
-| Last optimized | 2026-10-31 |
-| Next routine optimization eligible | 2026-11-30 |
-| Guide bytes | 8,505 B |
+| Last optimized | 2026-12-25 |
+| Next routine optimization eligible | 2027-01-24 |
+| Guide bytes | 8,803 B |
 | Covered subtree | `strata-storage/` (public package repo); the kit root and sibling repos keep their own pairs |
 | Method | CLAUDE.md and AGENTS.md merged as a union into one mirrored guide; changed facts edited in place (2026-10-31) |
 | Fleet record | the private workspace repository, `docs/tracking/project-context-budget-tracker.json` |
 
-**Context verified:** 2026-10-21. **Next routine review:** 2026-11-20. Public package `main` inside `../strata-storage-root/`; sibling docs and private marketing site are separate Git repositories. Use Yarn; never add an owner-created client package. The private legacy combined checkout is read-only.
+**Context verified:** 2026-12-25. **Next routine review:** 2027-01-24. Public package `main` inside `../strata-storage-root/`; sibling docs and private marketing site are separate Git repositories. Use Yarn; never add an owner-created client package. The private legacy combined checkout is read-only.
 
 
 Guidance for humans and AI coding agents working in this repository. `CLAUDE.md` and `AGENTS.md` are one mirrored guide.
