@@ -6,6 +6,17 @@ added, original detail kept, never deleted. Fleet rule: `~/.claude/rules/project
 
 ---
 
+### ISSUE-32 — every encrypted write leaves a derived key in memory
+
+**Status:** RESOLVED · **Found:** 2026-12-24 in the product audit (F-SEC-011) · **Affects:** 5.0.0 and earlier, `src/features/encryption.ts`
+
+Both key caches are keyed by salt, and every write makes a new salt. A page that writes 1,000 encrypted values keeps 1,000 keys
+until it closes. Nothing is exposed; it is memory only. Reading the same record again does use the cache.
+
+**Fix:** keep the newest 100 keys per cache.
+
+**Resolved:** 2026-12-25 · **Fixed in:** 5.0.1.
+
 ### ISSUE-17 — the docs site uses blue `#2563eb`, not the website's Signal Coral
 - **Found:** 2026-11-03. The entry's three README and record points were corrected in 5.0.0; this one is left.
 - **Fix:** theme the docs site from the website tokens. **Priority:** low.

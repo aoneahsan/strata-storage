@@ -1,6 +1,6 @@
 # AI Integration Guide - strata-storage
 
-Quick reference for development agents integrating `strata-storage` into web and mobile projects. Current version: **5.0.0**.
+Quick reference for development agents integrating `strata-storage` into web and mobile projects. Current version: **5.0.1**.
 
 ## Installation
 

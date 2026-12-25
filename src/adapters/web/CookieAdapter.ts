@@ -14,24 +14,7 @@ import type {
 import { serialize, deserialize } from '@/utils';
 import { StorageError, QuotaExceededError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
-
-/**
- * Cookie options.
- *
- * NOTE: `HttpOnly` is intentionally absent. The `HttpOnly` attribute can only be
- * set by a server via the `Set-Cookie` response header — JavaScript writing to
- * `document.cookie` cannot mark a cookie HttpOnly (by design, since HttpOnly
- * cookies are invisible to `document.cookie`). Cookies written by this adapter
- * are therefore always readable by client-side script; do not store secrets in
- * the cookie adapter — use the secure adapter (Keychain/Keystore) instead.
- */
-interface CookieOptions {
-  domain?: string;
-  path?: string;
-  secure?: boolean;
-  sameSite?: 'strict' | 'lax' | 'none';
-  maxAge?: number; // Seconds
-}
+import { getAllCookies, getCookie, setCookie, type CookieOptions } from './cookies';
 
 /**
  * Browser cookie adapter
@@ -67,20 +50,6 @@ export class CookieAdapter extends BaseAdapter {
   }
 
   /**
-   * Whether the current page is served over a secure (https) context. Used to
-   * auto-apply the `Secure` cookie attribute without breaking local http dev.
-   */
-  private isSecureContext(): boolean {
-    if (typeof window !== 'undefined' && typeof window.isSecureContext === 'boolean') {
-      return window.isSecureContext;
-    }
-    if (typeof location !== 'undefined') {
-      return location.protocol === 'https:';
-    }
-    return false;
-  }
-
-  /**
    * Check if cookies are available
    */
   async isAvailable(): Promise<boolean> {
@@ -91,8 +60,8 @@ export class CookieAdapter extends BaseAdapter {
     // Test if we can actually set cookies
     try {
       const testKey = `${this.prefix}test`;
-      this.setCookie(testKey, 'test', { maxAge: 1 });
-      const result = this.getCookie(testKey) === 'test';
+      setCookie(testKey, 'test', { maxAge: 1 });
+      const result = getCookie(testKey) === 'test';
       this.deleteCookie(testKey);
       return result;
     } catch {
@@ -143,7 +112,7 @@ export class CookieAdapter extends BaseAdapter {
    */
   getSync<T = unknown>(key: string): StorageValue<T> | null {
     const cookieKey = this.prefix + key;
-    const value = this.getCookie(cookieKey);
+    const value = getCookie(cookieKey);
 
     if (!value) return null;
 
@@ -207,7 +176,7 @@ export class CookieAdapter extends BaseAdapter {
         }
       }
 
-      this.setCookie(cookieKey, encoded, options);
+      setCookie(cookieKey, encoded, options);
       this.emitChange(key, oldValue?.value, value.value, 'local');
     } catch (error) {
       if (error instanceof QuotaExceededError) {
@@ -234,7 +203,7 @@ export class CookieAdapter extends BaseAdapter {
     // removeSync() and would recurse here forever. Only read with a listener.
     let oldValue: StorageValue | null = null;
     if (this.hasChangeListeners()) {
-      const raw = this.getCookie(cookieKey);
+      const raw = getCookie(cookieKey);
       if (raw) {
         try {
           oldValue = deserialize(decodeURIComponent(raw)) as StorageValue;
@@ -327,7 +296,7 @@ export class CookieAdapter extends BaseAdapter {
   ): Array<{ key: string; cookieKey: string; value: StorageValue }> {
     const owned: Array<{ key: string; cookieKey: string; value: StorageValue }> = [];
 
-    for (const [cookieKey, raw] of this.getAllCookies()) {
+    for (const [cookieKey, raw] of getAllCookies()) {
       if (!cookieKey.startsWith(this.prefix)) continue;
 
       const key = cookieKey.substring(this.prefix.length);
@@ -372,7 +341,7 @@ export class CookieAdapter extends BaseAdapter {
    * Get storage size
    */
   async size(detailed?: boolean): Promise<SizeInfo> {
-    const cookies = this.getAllCookies();
+    const cookies = getAllCookies();
     let total = 0;
     let count = 0;
     let keySize = 0;
@@ -404,101 +373,10 @@ export class CookieAdapter extends BaseAdapter {
     return result;
   }
 
-  // Cookie manipulation helpers
-
-  /**
-   * Get a cookie value
-   */
-  private getCookie(name: string): string | null {
-    if (typeof document === 'undefined') return null;
-
-    const nameEQ = name + '=';
-    const cookies = document.cookie.split(';');
-
-    for (const cookie of cookies) {
-      const trimmed = cookie.trim();
-      if (trimmed.indexOf(nameEQ) === 0) {
-        return trimmed.substring(nameEQ.length);
-      }
-    }
-
-    return null;
-  }
-
-  /**
-   * Set a cookie
-   */
-  private setCookie(name: string, value: string, options: CookieOptions = {}): void {
-    if (typeof document === 'undefined') return;
-
-    // The value is percent-encoded by the caller, but the NAME is written raw —
-    // reject cookie-control characters in it so a crafted key cannot inject
-    // extra attributes (`; Path=/`) or additional cookies (`; evil=1`).
-    const hasControlChar = [...name].some((ch) => {
-      const code = ch.charCodeAt(0);
-      return code < 0x20 || code === 0x7f;
-    });
-    if (/[;=,\s]/.test(name) || hasControlChar) {
-      throw new StorageError(`Invalid cookie name "${name}": contains forbidden characters`);
-    }
-
-    let cookie = `${name}=${value}`;
-
-    if (options.maxAge !== undefined) {
-      cookie += `; max-age=${options.maxAge}`;
-    }
-
-    if (options.domain) {
-      cookie += `; domain=${options.domain}`;
-    }
-
-    if (options.path) {
-      cookie += `; path=${options.path}`;
-    }
-
-    // Determine the effective Secure flag:
-    //  - honor an explicit `secure` option (never weaken `secure: false`),
-    //  - otherwise auto-enable on a secure (https) context,
-    //  - and always enable for SameSite=None, which browsers require to be Secure.
-    const secure = options.secure ?? (this.isSecureContext() || options.sameSite === 'none');
-    if (secure) {
-      cookie += '; secure';
-    }
-
-    if (options.sameSite) {
-      cookie += `; samesite=${options.sameSite}`;
-    }
-
-    document.cookie = cookie;
-  }
-
   /**
    * Delete a cookie
    */
   private deleteCookie(name: string): void {
-    this.setCookie(name, '', { ...this.cookieOptions, maxAge: 0 });
-  }
-
-  /**
-   * Get all cookies as key-value pairs
-   */
-  private getAllCookies(): Array<[string, string]> {
-    if (typeof document === 'undefined') return [];
-
-    const cookies: Array<[string, string]> = [];
-    const cookieStrings = document.cookie.split(';');
-
-    for (const cookie of cookieStrings) {
-      const trimmed = cookie.trim();
-      const eqIndex = trimmed.indexOf('=');
-
-      if (eqIndex > 0) {
-        const name = trimmed.substring(0, eqIndex);
-        const value = trimmed.substring(eqIndex + 1);
-        cookies.push([name, value]);
-      }
-    }
-
-    return cookies;
+    setCookie(name, '', { ...this.cookieOptions, maxAge: 0 });
   }
 }

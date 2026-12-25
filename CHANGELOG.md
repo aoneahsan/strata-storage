@@ -5,7 +5,7 @@ All notable changes to Strata Storage will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.0.1] - 2026-12-25
 
 ### Fixed
 
@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stayed in memory until the page closed. The newest 100 are kept.
 - `rxjs`, which `strata-storage/angular` imports, is declared as an optional peer.
 - README and AI guide links open the docs page directly, without a redirect.
+
+### Changed
+
+- The largest source files are split into smaller ones. What the package exports, and how it behaves, is the same.
 
 ### Deprecated
 

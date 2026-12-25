@@ -4,7 +4,7 @@ The fixed-path record of every dependency this repository declares, what it is f
 version pin. Keep it accurate on **every** add, remove or upgrade — an inventory that lags the manifest is
 worse than none.
 
-**Last Updated:** 2026-12-24 (5.0.0: every range at latest stable. TypeScript stays on 6.0: `@typescript-eslint/parser` 8.77.0 accepts `<6.1.0`.)
+**Last Updated:** 2026-12-25 (5.0.1: every range at latest stable. TypeScript stays on 6.0: `@typescript-eslint/parser` 8.77.0 accepts `<6.1.0`.)
 
 **Maintained major: 5.x only.** 4.x closed on 2026-12-24.
 

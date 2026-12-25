@@ -41,7 +41,7 @@ integrity checksums and mirrored backups are opt-in per call or per instance.
 
 | | |
 |---|---|
-| **Version** | `5.0.0` |
+| **Version** | `5.0.1` |
 | **License** | MIT |
 | **Node** | `>=24.13.0` |
 | **Platforms** | Web · iOS · Android (via Capacitor) |
@@ -531,8 +531,9 @@ More: [Troubleshooting](https://stratastorage-docs.aoneahsan.com/reference/troub
 <a id="changelog"></a>
 ## 🔄 Changelog&nbsp;[#](#changelog)
 
-Latest release: **`5.0.0`** — failed reads now throw, `secure` never falls back to an unencrypted store, and
-Android encryption moves to Keystore keys. Values written by 4.x move over as they are read.
+Latest release: **`5.0.1`** — encrypted writes no longer keep every key they derive in memory. The changes that need
+your attention came in 5.0: failed reads throw, `secure` never falls back to an unencrypted store, and Android
+encryption uses Keystore keys. Values written by 4.x move over as they are read.
 
 Full history: [CHANGELOG.md](https://github.com/aoneahsan/strata-storage/blob/main/CHANGELOG.md).
 
